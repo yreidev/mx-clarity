@@ -68,6 +68,16 @@ export default defineNuxtConfig({
 
 	// @keep-sorted
 	experimental: {
+		// 视口内大量 NuxtLink 默认一挂载就按可见性批量预加载目标页模块（把文章详情页的评论区与 micromark 一并拉进首页）；
+		// 改为悬停或键盘聚焦时预取，兼顾点击秒开与首屏零多余 JS 下载
+		defaults: {
+			nuxtLink: {
+				prefetchOn: {
+					interaction: true,
+					visibility: false,
+				},
+			},
+		},
 		// 上游开着 extractAsyncDataHandlers，它在生产构建里把 useAsyncData 的函数参数挪进单独的块：
 		// 键写成 getter、处理函数用到闭包变量时（app/composables/useMx*.ts 都是）会丢掉闭包，
 		// 浏览器端报 NUXT_E3008 / `page is not defined`。取数都是一行 $fetch，拆块没有收益，关掉

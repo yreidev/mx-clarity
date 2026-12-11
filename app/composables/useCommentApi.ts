@@ -1,14 +1,13 @@
 import type { CommentDraft, CommentEditResult, CommentHighlight, CommentLocateResult, CommentPage, CommentSort, CommentSubmitResult, CommentThreadBatch, MyCommentPage, ReaderState } from '~/types/comment'
-import type { SiteConfig } from '~/types/site'
-import type { ThemeConfig } from '~/types/theme'
 import type { AnchorBlock } from '~/utils/mx/anchor'
 import type { MxClient } from '~/utils/mx/client'
-import type { CommentMapOptions } from '~/utils/mx/comments'
 import { msg } from '~~/shared/utils/i18n'
 import { buildAnchor } from '~/utils/mx/anchor'
-import { commentImagePrefixesOf } from '~/utils/mx/comment-body'
 import { blockCommentAuthor, blockErrorOf, commentEditErrorOf, CommentEditRefused, commentErrorOf, editComment, loadAuthProviders, loadCommentHighlights, loadCommentPage, loadCommentSource, loadMyComments, loadReaderSession, loadThreadBatch, locateComment, ownerEditComment, parseCommentDraft, parseCommentEdit, pinComment, pinErrorOf, reportComment, reportErrorOf, submitComment } from '~/utils/mx/comments'
 import { pageErrorOf } from '~/utils/mx/errors'
+import { commentMapOptionsOf } from '~/utils/mx/live-comments'
+
+export { commentMapOptionsOf }
 
 /**
  * 评论区在浏览器里直连 core：列表、楼中楼、定位、划词高亮、发、改、举报、屏蔽、站长的置顶与改评论、我的评论。
@@ -30,27 +29,6 @@ export function fetchAnchorBlocks(refId: string) {
 	const promise = $fetch<{ blocks: Record<string, AnchorBlock> | null }>(`/api/mx/anchor-blocks/${refId}`).then(res => res.blocks ?? undefined, () => undefined)
 	blockRequests.set(refId, { at: Date.now(), promise })
 	return promise
-}
-
-function hostsOf(urls: (string | undefined)[]) {
-	return urls.flatMap((url) => {
-		try {
-			return url ? [new URL(url).hostname] : []
-		}
-		catch {
-			return []
-		}
-	})
-}
-
-/** 映射评论要看的站点设置：可信的头像域名（站点与站长头像所在的域名）、要不要显示「浏览器 · 系统」、评论图片的地址前缀 */
-export function commentMapOptionsOf(site: SiteConfig, theme: ThemeConfig): CommentMapOptions {
-	return {
-		avatarHosts: hostsOf([site.webUrl, site.author.avatar]),
-		showAgent: theme.comments.showAgent,
-		imagePrefixes: commentImagePrefixesOf(site, theme.comments.imageHosts),
-		tagOf: sameId,
-	}
 }
 
 /** 当前读者与可用的登录方式；查不到的当作没登录、没有社交登录 */

@@ -1,16 +1,19 @@
 import type { LiveServerMessage } from '~/types/live'
+import type { SiteConfig } from '~/types/site'
+import type { ThemeConfig } from '~/types/theme'
 import type { MxClient } from '~/utils/mx/client'
-import type { CommentMapOptions } from '~/utils/mx/comments'
-import type { RelayState } from '~/utils/mx/live'
-import { coreAckOf, coreWsUrlOf, presenceListOf, presenceReportOf, relayCoreFrame, roomFrame } from '~/utils/mx/live'
+import type { RelayState } from '~/utils/mx/live-core'
+import { coreAckOf, coreEventOf, coreWsUrlOf, isCommentFrameEvent, presenceListOf, presenceReportOf, relayCoreFrame, roomFrame } from '~/utils/mx/live-core'
 
 export interface LiveContext {
 	/** 浏览器直连 core 的地址（同源的 `/api/v3`）；实时连接在同一主机的 `/ws/web` */
 	apiUrl: string
 	/** 报阅读位置、取在读列表用的客户端（不带 cookie） */
 	core: () => Promise<MxClient>
-	/** 映射新评论用的站点设置 */
-	commentOptions: () => CommentMapOptions
+	/** 当前页面的站点配置（进入内容房间后给评论帧映射用） */
+	site: () => SiteConfig
+	/** 当前页面的主题配置（进入内容房间后给评论帧映射用） */
+	theme: () => ThemeConfig
 	/** 站长的名字：阅读位置里与它同名的写成「匿名」 */
 	ownerName: () => string | undefined
 }
@@ -21,6 +24,8 @@ export interface LiveEngine {
 	presence: (position: number, name?: string) => void
 	dispose?: () => void
 }
+
+type LiveCommentsModule = typeof import('./live-comments')
 
 const SESSION_KEY = 'mx-clarity:live-session'
 const IDENTITY_KEY = 'mx-clarity:live-identity'
@@ -61,6 +66,8 @@ export function startLiveEngine(
 	let pongTimer: ReturnType<typeof setTimeout> | undefined
 	let reconnectTimer: ReturnType<typeof setTimeout> | undefined
 	let disposed = false
+	/** 页面进入往返缓存（bfcache）期间挂起连接与定时器，恢复时立即重连 */
+	let pageHidden = false
 	let connectedBefore = false
 	/** 最近一次要报的位置；换房间时清掉 */
 	let position: { position: number, name?: string } | undefined
@@ -72,8 +79,24 @@ export function startLiveEngine(
 	let joined = false
 	let pings = 0
 	let pingId: string | undefined
+	let commentMod: LiveCommentsModule | undefined
+	let commentModPromise: Promise<LiveCommentsModule | undefined> | undefined
 	const sid = storedId(SESSION_KEY)
 	const state: RelayState = { identity: storedId(IDENTITY_KEY), maskIdentity: identity => identity, liveDeskSignal: true }
+
+	function ensureCommentRelay() {
+		if (commentMod)
+			return Promise.resolve(commentMod)
+		commentModPromise ??= import('./live-comments').then((mod) => {
+			commentMod = mod
+			state.commentMapper = mod.liveCommentMapper
+			return mod
+		}, () => {
+			commentModPromise = undefined
+			return undefined
+		})
+		return commentModPromise
+	}
 
 	const sendRaw = (frame: string) => {
 		if (socket?.readyState === WebSocket.OPEN)
@@ -82,13 +105,16 @@ export function startLiveEngine(
 
 	function stopTimers() {
 		clearInterval(pingTimer)
+		pingTimer = undefined
 		clearTimeout(pongTimer)
+		pongTimer = undefined
 	}
 
 	function joinRoom() {
 		state.room = room
 		if (!room)
 			return
+		void ensureCommentRelay()
 		joined = false
 		joinId = `join-${++joins}`
 		sendRaw(roomFrame('room.join', room, joinId))
@@ -96,7 +122,7 @@ export function startLiveEngine(
 
 	function reportPresence() {
 		clearTimeout(presenceTimer)
-		if (!room || !joined || !position || !state.identity)
+		if (!room || !joined || !position || !state.identity || pageHidden)
 			return
 		const wait = presenceSentAt + PRESENCE_INTERVAL - Date.now()
 		if (wait > 0) {
@@ -129,7 +155,7 @@ export function startLiveEngine(
 	function scheduleReconnect() {
 		clearTimeout(reconnectTimer)
 		reconnectTimer = undefined
-		if (disposed || isOffline())
+		if (disposed || pageHidden || isOffline())
 			return
 		const delay = Math.min(30_000, 1000 * 2 ** retries) * (0.5 + Math.random() / 2)
 		retries++
@@ -142,7 +168,7 @@ export function startLiveEngine(
 	function open() {
 		clearTimeout(reconnectTimer)
 		reconnectTimer = undefined
-		if (disposed || isOffline())
+		if (disposed || pageHidden || isOffline())
 			return
 		const ws = new WebSocket(coreWsUrlOf(new URL(context.apiUrl, location.href).href, sid))
 		socket = ws
@@ -170,7 +196,25 @@ export function startLiveEngine(
 					onJoined()
 				return
 			}
-			state.comments = context.commentOptions()
+			const eventName = coreEventOf(raw)
+			if (isCommentFrameEvent(eventName)) {
+				if (!room)
+					return
+				if (!commentMod) {
+					const expectedRoom = room
+					void ensureCommentRelay().then((mod) => {
+						if (!mod || disposed || pageHidden || room !== expectedRoom)
+							return
+						state.comments = mod.commentMapOptionsOf(context.site(), context.theme())
+						state.ownerName = context.ownerName()
+						const message = relayCoreFrame(raw, state)
+						if (message)
+							emit(message)
+					})
+					return
+				}
+				state.comments = commentMod.commentMapOptionsOf(context.site(), context.theme())
+			}
 			state.ownerName = context.ownerName()
 			const message = relayCoreFrame(raw, state)
 			if (message)
@@ -187,9 +231,9 @@ export function startLiveEngine(
 	}
 
 	function wakeReconnect() {
-		if (disposed || isOffline())
+		if (disposed || pageHidden || isOffline())
 			return
-		// 断线退避等待期间，网络恢复或读者切回可见标签页时立即重置退避重连
+		// 断线退避等待期间，网络恢复、bfcache 恢复或读者切回可见标签页时立即重置退避重连
 		if (!socket || socket.readyState === WebSocket.CLOSED) {
 			clearTimeout(reconnectTimer)
 			reconnectTimer = undefined
@@ -208,9 +252,35 @@ export function startLiveEngine(
 			wakeReconnect()
 	}
 
+	/** 离页进入往返缓存前主动断开连接并清空定时器，避免冻结态收到 WebSocket 事件导致 bfcache 被驱逐 */
+	function onPageHide() {
+		pageHidden = true
+		stopTimers()
+		clearTimeout(reconnectTimer)
+		reconnectTimer = undefined
+		clearTimeout(presenceTimer)
+		presenceTimer = undefined
+		const current = socket
+		socket = undefined
+		joined = false
+		if (current) {
+			onDisconnect()
+			current.close()
+		}
+	}
+
+	function onPageShow() {
+		if (!pageHidden)
+			return
+		pageHidden = false
+		wakeReconnect()
+	}
+
 	if (typeof window !== 'undefined') {
 		window.addEventListener('online', wakeReconnect)
 		window.addEventListener('offline', onOffline)
+		window.addEventListener('pagehide', onPageHide)
+		window.addEventListener('pageshow', onPageShow)
 	}
 	if (typeof document !== 'undefined')
 		document.addEventListener('visibilitychange', onVisibilityChange)
@@ -252,6 +322,8 @@ export function startLiveEngine(
 			if (typeof window !== 'undefined') {
 				window.removeEventListener('online', wakeReconnect)
 				window.removeEventListener('offline', onOffline)
+				window.removeEventListener('pagehide', onPageHide)
+				window.removeEventListener('pageshow', onPageShow)
 			}
 			if (typeof document !== 'undefined')
 				document.removeEventListener('visibilitychange', onVisibilityChange)
