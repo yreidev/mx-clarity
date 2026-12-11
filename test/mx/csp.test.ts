@@ -47,7 +47,9 @@ describe('策略', () => {
 			],
 			frameAncestors: ['https://admin.example.com'],
 		}))
-		expect(policy['script-src']).toEqual(expect.arrayContaining(['\'nonce-abc\'', '\'strict-dynamic\'', '\'wasm-unsafe-eval\'']))
+		expect(policy['script-src']).toEqual(expect.arrayContaining(['\'nonce-abc\'', '\'strict-dynamic\'', '\'unsafe-hashes\'', '\'wasm-unsafe-eval\'']))
+		// 允许 NuxtImg 的 onerror 与外部字体样式表的 onload="this.media='all'" 哈希
+		expect(policy['script-src']!.filter(token => token.startsWith('\'sha256-'))).toHaveLength(2)
 		expect(policy['script-src']).not.toContain('\'unsafe-eval\'')
 		expect(policy['connect-src']).toEqual(['\'self\'', 'https://tiles.openfreemap.org', 'wss://blog.example.com', 'https://www.googletagmanager.com', 'https://*.google-analytics.com'])
 		expect(policy['frame-ancestors']).toEqual(['\'self\'', 'https://admin.example.com'])

@@ -12,6 +12,8 @@ const props = withDefaults(defineProps<UtilImgProps & {
 }>(), {
 	caption: '',
 	zoom: true,
+	loading: 'lazy',
+	decoding: 'async',
 })
 
 const slots = defineSlots<{
@@ -39,7 +41,7 @@ const { open } = modalStore.use(
 		class="image"
 		:style="[{ cursor: zoom && 'zoom-in' }, placeholder.style.value]"
 		:alt="caption || alt"
-		:src :width :height :mirror :filter :densities
+		:src :width :height :mirror :filter :densities :sizes :loading :decoding :fetchpriority
 		@click="zoom && open()"
 		@load="placeholder.onLoad"
 	/>

@@ -8,6 +8,10 @@ export interface UtilImgProps {
 	height?: string | number
 	alt?: string
 	densities?: string
+	sizes?: string
+	loading?: 'lazy' | 'eager'
+	decoding?: 'async' | 'sync' | 'auto'
+	fetchpriority?: 'high' | 'low' | 'auto'
 	mirror?: ImgService
 	filter?: string
 }
@@ -31,7 +35,7 @@ const src = computed(() => {
 <template>
 <component
 	:is="ImageComponent"
-	:src :alt :width :height :densities
+	:src :alt :width :height :densities :sizes :loading :decoding :fetchpriority
 	:style="{ filter }"
 	:referrerpolicy="mirror ? 'no-referrer' : undefined"
 />

@@ -62,7 +62,17 @@ const paywallTip = computed(() => props.paywall?.reason === 'free-window'
 
 <template>
 <div class="post-header" :class="{ 'has-cover': image }" :data-transition-key="path" data-transition-enter>
-	<Pic v-if="image" class="post-cover" :src="image" :alt="title" :filter="coverFilter" />
+	<Pic
+		v-if="image"
+		class="post-cover"
+		:src="image"
+		:alt="title"
+		:filter="coverFilter"
+		loading="eager"
+		fetchpriority="high"
+		decoding="async"
+		sizes="(max-width: 768px) 100vw, 800px"
+	/>
 	<div class="post-nav">
 		<div class="operations">
 			<Icon v-show="false" name="tabler:check" />

@@ -54,13 +54,38 @@ function getIndent() {
 	return compConf.value.indent
 }
 
-onMounted(async () => {
+let highlighted = false
+let observer: IntersectionObserver | undefined
+
+async function highlight() {
+	if (highlighted)
+		return
+	highlighted = true
+	observer?.disconnect()
+	observer = undefined
 	rawHtml.value = await shiki.codeToHtml(props.code.trimEnd(), {
 		language: props.language,
 		transformerOptions: [compConf.value.enableIndentGuide ? 'ignoreRenderWhitespace' : 'ignoreRenderIndentGuides'],
 		shikiOptions: { meta: { indent: getIndent() } },
 		embeddedLanguages: true,
 	})
+}
+
+onMounted(() => {
+	const el = codeblock.value
+	if (!el || typeof IntersectionObserver === 'undefined') {
+		highlight()
+		return
+	}
+	observer = new IntersectionObserver((entries) => {
+		if (entries.some(entry => entry.isIntersecting))
+			highlight()
+	}, { rootMargin: '200px 0px' })
+	observer.observe(el)
+})
+
+onBeforeUnmount(() => {
+	observer?.disconnect()
 })
 </script>
 

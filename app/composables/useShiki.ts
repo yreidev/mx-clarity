@@ -1,6 +1,4 @@
 import type { BundledLanguage, CodeToHastOptions, HighlighterCore, ShikiTransformer } from 'shiki'
-import { transformerColorizedBrackets } from '@shikijs/colorized-brackets'
-import { transformerNotationDiff, transformerNotationErrorLevel, transformerNotationFocus, transformerNotationHighlight, transformerNotationWordHighlight, transformerRenderIndentGuides, transformerRenderWhitespace } from '@shikijs/transformers'
 
 type TransformerOptions = Array<
 	| 'ignoreColorizedBrackets'
@@ -51,7 +49,36 @@ function transformerUnwrap(): ShikiTransformer {
 	}
 }
 
-function getTransformers(options: ShikiCodeOptions): ShikiTransformer[] {
+type ShikiTransformerModules = [
+	typeof import('@shikijs/colorized-brackets'),
+	typeof import('@shikijs/transformers'),
+]
+
+let transformersPromise: Promise<ShikiTransformerModules> | undefined
+
+/** 按需加载 Shiki 转换器，避免未进入视口的代码块把所有转换器打进首屏同步路径 */
+function loadTransformerModules(): Promise<ShikiTransformerModules> {
+	transformersPromise ??= Promise.all([
+		import('@shikijs/colorized-brackets'),
+		import('@shikijs/transformers'),
+	])
+	return transformersPromise
+}
+
+async function getTransformers(options: ShikiCodeOptions): Promise<ShikiTransformer[]> {
+	const [
+		{ transformerColorizedBrackets },
+		{
+			transformerNotationDiff,
+			transformerNotationErrorLevel,
+			transformerNotationFocus,
+			transformerNotationHighlight,
+			transformerNotationWordHighlight,
+			transformerRenderIndentGuides,
+			transformerRenderWhitespace,
+		},
+	] = await loadTransformerModules()
+
 	const ignored = new Set(options.transformerOptions)
 	const inline = options.shikiOptions?.structure === 'inline'
 	const ignoreInvisibleChars = inline || plainTextLanguages.has(options.language)
@@ -69,11 +96,29 @@ function getTransformers(options: ShikiCodeOptions): ShikiTransformer[] {
 	]
 }
 
+/** 多个代码块同时进入视口时逐块让出主线程，避免堆叠成长任务拉高 TBT */
+let highlightChain: Promise<unknown> = Promise.resolve()
+
+function yieldToMain() {
+	return new Promise<void>((resolve) => {
+		if (typeof requestIdleCallback === 'function')
+			requestIdleCallback(() => resolve(), { timeout: 120 })
+		else
+			setTimeout(resolve, 0)
+	})
+}
+
+function enqueueHighlight<T>(task: () => Promise<T>): Promise<T> {
+	const run = highlightChain.then(() => yieldToMain()).then(task)
+	highlightChain = run.catch(() => undefined)
+	return run
+}
+
 export default function useShiki() {
 	const shikiStore = useShikiStore()
 	let shiki: HighlighterCore
 
-	function getOptions(options: ShikiCodeOptions): ShikiOptions {
+	async function getOptions(options: ShikiCodeOptions): Promise<ShikiOptions> {
 		// Shiki 未收录的语言会在高亮时抛错，回退为纯文本
 		// ansi 是内置特殊语言，不在已加载语法列表中
 		const language = options.language === 'ansi' || shiki.getLoadedLanguages().includes(options.language) ? options.language : 'text'
@@ -81,7 +126,7 @@ export default function useShiki() {
 		return {
 			...shikiStore.options,
 			lang: language,
-			transformers: getTransformers({ ...options, language }),
+			transformers: await getTransformers({ ...options, language }),
 			...options.shikiOptions,
 		}
 	}
@@ -90,13 +135,15 @@ export default function useShiki() {
 	async function codeToHtml(code: string, options: ShikiHtmlOptions): Promise<string>
 	async function codeToHtml(code: string, languageOrOptions: string | ShikiHtmlOptions): Promise<string> {
 		const options = typeof languageOrOptions === 'string' ? { language: languageOrOptions } : languageOrOptions
-		shiki = await shikiStore.load()
-		await shikiStore.loadLang(options.language)
+		return enqueueHighlight(async () => {
+			shiki = await shikiStore.load()
+			await shikiStore.loadLang(options.language)
 
-		if (typeof languageOrOptions !== 'string' && languageOrOptions.embeddedLanguages)
-			await shikiStore.loadLang(...getEmbeddedMarkdownLanguages(code, options.language))
+			if (typeof languageOrOptions !== 'string' && languageOrOptions.embeddedLanguages)
+				await shikiStore.loadLang(...getEmbeddedMarkdownLanguages(code, options.language))
 
-		return shiki.codeToHtml(code, getOptions(options))
+			return shiki.codeToHtml(code, await getOptions(options))
+		})
 	}
 
 	async function mountPlain(target: HTMLElement, language: string): Promise<void>
@@ -107,18 +154,21 @@ export default function useShiki() {
 		const { createPlainShiki } = await import('plain-shiki')
 
 		await shikiStore.loadLang(options.language)
-		createPlainShiki(shiki).mount(target, getOptions(options))
+		createPlainShiki(shiki).mount(target, await getOptions(options))
 	}
 
 	async function mountInline(target: HTMLElement, code: string, options: ShikiCodeOptions): Promise<void> {
-		target.classList.add('shiki')
-		target.insertAdjacentHTML('afterbegin', await codeToHtml(code, {
+		const html = await codeToHtml(code, {
 			...options,
 			shikiOptions: {
 				...options.shikiOptions,
 				structure: 'inline',
 			},
-		}))
+		})
+		if (!target.isConnected)
+			return
+		target.classList.add('shiki')
+		target.insertAdjacentHTML('afterbegin', html)
 	}
 
 	return {

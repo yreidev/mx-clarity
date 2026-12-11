@@ -20,6 +20,8 @@ const sha256 = (text: string) => `'sha256-${createHash('sha256').update(text).di
 
 /** NuxtImg / NuxtPicture 服务端渲染时写在 `<img>` 上的内联 onerror（水合前图片加载失败时做个记号） */
 const NUXT_IMG_ONERROR = sha256(`this.setAttribute('data-error', 1)`)
+/** 外部字体样式表异步加载完成后切回 media="all" 的内联 onload（与 nuxt.config.ts 的 app.head.link 对应） */
+const ASYNC_STYLE_ONLOAD = sha256(`this.media='all'`)
 
 /** 外部样式表：与 nuxt.config.ts 的 `app.head.link` 一一对应，改那边要同步改这里 */
 const STYLE_HOSTS = ['https://s4.zstatic.net', 'https://fonts.googleapis.cn', 'https://fonts.bytedance.com']
@@ -77,7 +79,7 @@ export function contentSecurityPolicyOf({ nonce, host, scripts, frameAncestors }
 	return [
 		`default-src 'self'`,
 		// https: 与 'unsafe-inline' 只给不认 nonce / strict-dynamic 的老浏览器；认的浏览器会忽略它们
-		`script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-hashes' ${NUXT_IMG_ONERROR} 'wasm-unsafe-eval' https: 'unsafe-inline'`,
+		`script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-hashes' ${NUXT_IMG_ONERROR} ${ASYNC_STYLE_ONLOAD} 'wasm-unsafe-eval' https: 'unsafe-inline'`,
 		`style-src 'self' 'unsafe-inline' ${STYLE_HOSTS.join(' ')}`,
 		`font-src 'self' data: https:`,
 		`img-src 'self' data: blob: https:`,

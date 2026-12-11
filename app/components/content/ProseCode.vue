@@ -11,14 +11,39 @@ const shiki = useShiki()
 const codeElement = useTemplateRef('code')
 const highlighted = ref(false)
 
-onMounted(async () => {
-	if (!props.language)
+let started = false
+let observer: IntersectionObserver | undefined
+
+async function highlight() {
+	if (started || !props.language || !codeElement.value)
 		return
-	await shiki.mountInline(codeElement.value!, props.code, {
+	started = true
+	observer?.disconnect()
+	observer = undefined
+	await shiki.mountInline(codeElement.value, props.code, {
 		language: props.language,
 		transformerOptions: ['ignoreColorizedBrackets'],
 	})
 	highlighted.value = true
+}
+
+onMounted(() => {
+	if (!props.language)
+		return
+	const el = codeElement.value
+	if (!el || typeof IntersectionObserver === 'undefined') {
+		highlight()
+		return
+	}
+	observer = new IntersectionObserver((entries) => {
+		if (entries.some(entry => entry.isIntersecting))
+			highlight()
+	}, { rootMargin: '200px 0px' })
+	observer.observe(el)
+})
+
+onBeforeUnmount(() => {
+	observer?.disconnect()
 })
 </script>
 
