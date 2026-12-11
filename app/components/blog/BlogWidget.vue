@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
 	title?: string
 	card?: boolean
 	shrink?: boolean
@@ -9,6 +9,8 @@ defineProps<{
 	bgAside?: boolean
 }>()
 
+const { data: site } = useMxSite()
+const resolvedBgImg = computed(() => mxObjectImageOf(props.bgImg, site.value))
 const body = useTemplateRef('widget-body')
 
 defineExpose({ body })
@@ -31,9 +33,19 @@ defineExpose({ body })
 	<div
 		ref="widget-body"
 		class="widget-body"
-		:class="{ 'widget-card': card, 'with-bg': bgImg, 'scrollcheck-y scrollbar-hidden': shrink }"
+		:class="{ 'widget-card': card, 'with-bg': resolvedBgImg, 'scrollcheck-y scrollbar-hidden': shrink }"
 	>
-		<NuxtImg v-if="bgImg" class="bg-img" :class="{ 'bg-right': bgAside }" :src="bgImg" alt="" />
+		<NuxtImg
+			v-if="resolvedBgImg"
+			class="bg-img"
+			:class="{ 'bg-right': bgAside }"
+			:src="resolvedBgImg"
+			:format="isMxObjectImageSrc(resolvedBgImg) ? 'webp' : undefined"
+			width="260"
+			loading="lazy"
+			decoding="async"
+			alt=""
+		/>
 		<slot />
 	</div>
 </section>

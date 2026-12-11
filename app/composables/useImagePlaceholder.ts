@@ -17,12 +17,21 @@ export function thumbhashDataUrl(hash: string | undefined) {
 }
 
 /**
- * 图片加载前的占位：主色当底色（服务端渲染就有），挂载后把 thumbhash 解成模糊图垫在图片底下，
- * 图片加载完就把两样都去掉（透明图片不会透出底色）。值在服务端校验过，这里再挡一次
+ * 图片加载前的占位：主色当底色（服务端渲染就有），进入视口前 300px 时再把 thumbhash 解成模糊图垫在图片底下
+ * （避免屏外懒加载图片在水合时一次性生成并触发大量 data:image 请求），图片加载完就把两样都去掉
  */
 export function useImagePlaceholder(options: MaybeRefOrGetter<{ accent?: string, thumbhash?: string }>, target: MaybeElementRef) {
 	const loaded = ref(false)
 	const blur = ref<string>()
+	let stopObserver: (() => void) | undefined
+
+	function revealBlur() {
+		stopObserver?.()
+		stopObserver = undefined
+		if (loaded.value || blur.value)
+			return
+		blur.value = thumbhashDataUrl(toValue(options).thumbhash)
+	}
 
 	onMounted(() => {
 		const el = unrefElement(target)
@@ -30,7 +39,21 @@ export function useImagePlaceholder(options: MaybeRefOrGetter<{ accent?: string,
 			loaded.value = true
 			return
 		}
-		blur.value = thumbhashDataUrl(toValue(options).thumbhash)
+		if (!toValue(options).thumbhash)
+			return
+		if (typeof IntersectionObserver === 'undefined') {
+			revealBlur()
+			return
+		}
+		const { stop } = useIntersectionObserver(target, ([entry]) => {
+			if (entry?.isIntersecting)
+				revealBlur()
+		}, { rootMargin: '300px' })
+		stopObserver = stop
+	})
+
+	onBeforeUnmount(() => {
+		stopObserver?.()
 	})
 
 	const style = computed(() => {
@@ -46,6 +69,8 @@ export function useImagePlaceholder(options: MaybeRefOrGetter<{ accent?: string,
 
 	function onLoad() {
 		loaded.value = true
+		stopObserver?.()
+		stopObserver = undefined
 	}
 
 	return { style, onLoad }

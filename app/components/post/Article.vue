@@ -3,6 +3,9 @@ import type { ArticleProps } from '~/types/article'
 
 const props = defineProps<{ to?: string, useUpdated?: boolean, priority?: boolean } & ArticleProps>()
 
+const { data: site } = useMxSite()
+const coverSrc = computed(() => mxObjectImageOf(props.image, site.value))
+const coverFormat = computed(() => isMxObjectImageSrc(coverSrc.value) ? 'webp' : undefined)
 const showAllDate = isTimeDiffSignificant(props.date, props.updated)
 const t = useT()
 const uiLang = useUiLang()
@@ -12,9 +15,10 @@ const uiLang = useUiLang()
 <li class="article-list-item">
 	<UtilLink :to="to ?? path" class="article-card card upraise" :data-transition-key="path" data-transition-enter>
 		<NuxtImg
-			v-if="image"
+			v-if="coverSrc"
 			class="article-cover"
-			:src="image"
+			:src="coverSrc"
+			:format="coverFormat"
 			:alt="title"
 			width="320"
 			height="180"

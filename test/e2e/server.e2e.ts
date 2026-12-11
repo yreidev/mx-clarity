@@ -1,5 +1,6 @@
 import type { FakeCore } from './fake-core'
 import type { ThemeServer } from './harness'
+import { Buffer } from 'node:buffer'
 import { request } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { EDGE_POST_TITLE, startFakeCore } from './fake-core'
@@ -7,6 +8,7 @@ import { freePort, startTheme } from './harness'
 
 /** 主题配置：时区与进程的 TZ（harness 里是 UTC）不同，才看得出取的是配置 */
 const THEME = { timeZone: 'Asia/Shanghai' }
+const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
 
 let core: FakeCore
 let theme: ThemeServer
@@ -16,9 +18,13 @@ let ackStatus = 204
 beforeAll(async () => {
 	core = await startFakeCore({
 		theme: THEME,
-		handle: request => request.method === 'POST' && request.path.startsWith('/ack')
-			? (ackStatus === 204 ? { status: 204 } : { status: ackStatus, body: { error: { code: 'SERVICE_UNAVAILABLE', message: 'down' } } })
-			: undefined,
+		handle: (req) => {
+			if (req.method === 'GET' && req.path === '/objects/avatar/sample.png')
+				return { status: 200, type: 'image/png', raw: TINY_PNG }
+			if (req.method === 'POST' && req.path.startsWith('/ack'))
+				return ackStatus === 204 ? { status: 204 } : { status: ackStatus, body: { error: { code: 'SERVICE_UNAVAILABLE', message: 'down' } } }
+			return undefined
+		},
 	})
 	theme = await startTheme(core.apiUrl)
 })
@@ -183,6 +189,22 @@ describe('可观测性', () => {
 	it('启动时有一条 mx.start，带主题与 api-client 的版本', () => {
 		const start = theme.logs.map(line => (line.startsWith('{') ? JSON.parse(line) : undefined)).find(line => line?.event === 'mx.start')
 		expect(start).toMatchObject({ level: 'info', theme: expect.any(String), apiClient: expect.stringMatching(/^\d+\.\d+\.\d+/) })
+	})
+
+	it('同站 core 对象图经 /_ipx/.../_mx_obj/... 缩放并转成 WebP，越界协议与路径穿越一律回 403', async () => {
+		const ok = await get('/_ipx/f_webp&s_24x24/_mx_obj/avatar/sample.png')
+		expect(ok.status).toBe(200)
+		expect(ok.headers.get('content-type')).toBe('image/webp')
+		expect((await ok.arrayBuffer()).byteLength).toBeGreaterThan(10)
+
+		for (const bad of [
+			'/_ipx/_/http://127.0.0.1:2333/api/v3/ping',
+			'/_ipx/_/http%3A%2F%2F127.0.0.1%3A2333%2Fapi%2Fv3%2Fping',
+			'/_ipx/_/_mx_obj/..%2Fposts.png',
+			'/_ipx/_/_mx_obj/file/a.zip',
+		]) {
+			expect(await rawStatus(bad), bad).toBe(403)
+		}
 	})
 })
 

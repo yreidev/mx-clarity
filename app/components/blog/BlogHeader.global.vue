@@ -6,8 +6,9 @@ withDefaults(defineProps<{
 })
 const { data: site } = useMxSite()
 const { data: theme } = useMxTheme()
-// 侧栏顶部的图片：主题配置里指定的，否则用站长头像
-const logo = computed(() => theme.value.header.logo || site.value.author.avatar || '/images/avatar.svg')
+// 侧栏顶部的图片：主题配置里指定的，否则用站长头像；同站 core 对象图归一到 /_mx_obj/ 走 IPX 缩放与 WebP 转码
+const logo = computed(() => mxObjectImageOf(theme.value.header.logo || site.value.author.avatar, site.value) || '/images/avatar.svg')
+const logoFormat = computed(() => isMxObjectImageSrc(logo.value) ? 'webp' : undefined)
 const titleFont = computed(() => theme.value.header.titleFont
 	? { fontFamily: `${JSON.stringify(theme.value.header.titleFont.family)}, "Noto Sans SC", sans-serif` }
 	: undefined)
@@ -27,6 +28,7 @@ const titleFont = computed(() => theme.value.header.titleFont
 
 	<NuxtImg
 		:src="logo"
+		:format="logoFormat"
 		class="blog-logo round-cobblestone"
 		:class="{ circle: theme.header.showTitle }"
 		:alt="site.title"

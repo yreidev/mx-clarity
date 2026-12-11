@@ -22,7 +22,7 @@ export interface CoreRequest {
 export interface CoreReply {
 	status?: number
 	body?: unknown
-	raw?: string
+	raw?: string | Buffer
 	type?: string
 	headers?: Record<string, string>
 }
