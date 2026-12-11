@@ -194,6 +194,8 @@ const hasChart = computed(() => Boolean(props.chartWidth && props.chartHeight &&
 	}
 
 	a {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 		color: var(--c-primary);
 	}
 }

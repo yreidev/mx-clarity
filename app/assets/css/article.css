@@ -92,7 +92,7 @@
 	}
 
 	del {
-		opacity: 0.5;
+		color: var(--c-text-3);
 	}
 
 	&.md-tech > h2 > a::before {

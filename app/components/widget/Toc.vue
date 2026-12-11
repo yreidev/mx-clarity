@@ -84,17 +84,10 @@ ol {
 }
 
 li {
-	opacity: 0.6;
 	font-size: 0.94em;
 	color: var(--c-text);
-	transition: opacity 0.2s;
-
-	&:hover {
-		opacity: 0.94;
-	}
 
 	&.has-active, &.active {
-		opacity: 1;
 		font-size: 1em;
 	}
 
@@ -111,15 +104,23 @@ li {
 	> a {
 		display: block;
 		overflow: hidden;
-		padding: 0.2em 0.5em;
+		min-height: 24px;
+		padding: 0.22rem 0.5em;
 		border-radius: 0.5em;
+		line-height: 1.4;
 		white-space: nowrap;
 		text-overflow: ellipsis;
+		color: var(--c-text-2);
 		transition: all 0.2s;
 
 		&:hover {
 			background-color: var(--c-bg-soft);
+			color: var(--c-text);
 		}
+	}
+
+	&.has-active > a, &.active > a {
+		color: var(--c-text);
 	}
 }
 

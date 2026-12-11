@@ -40,7 +40,10 @@ const components = computed(() => contentComponentsFor(props.body))
 const needsKatex = computed(() => hasMath(props.body.children))
 
 useHead(() => (needsKatex.value
-	? { link: [{ key: 'katex-css', rel: 'stylesheet', href: KATEX_CSS }] }
+	? {
+			link: [{ key: 'katex-css', rel: 'stylesheet', href: KATEX_CSS, media: 'print', onload: 'this.media=\'all\'' }],
+			noscript: [{ key: 'katex-css-noscript', innerHTML: `<link rel="stylesheet" href="${KATEX_CSS}">` }],
+		}
 	: {}))
 </script>
 

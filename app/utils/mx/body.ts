@@ -86,6 +86,38 @@ export function isSafeUrl(value: string) {
 	return !scheme || SAFE_SCHEMES.has(scheme.toLowerCase())
 }
 
+function taskItemPlainText(nodes: MDCNode[] = []): string {
+	let out = ''
+	for (const child of nodes) {
+		if (child.type === 'text') {
+			out += child.value
+		}
+		else if (child.type === 'element') {
+			const el = child as MDCElement
+			if (el.tag === 'ul' || el.tag === 'ol' || el.tag === 'input')
+				continue
+			out += taskItemPlainText(el.children)
+		}
+	}
+	return out.replace(/\s+/g, ' ').trim().slice(0, 120)
+}
+
+function findTaskCheckbox(children: MDCNode[] = []): MDCElement | undefined {
+	for (const child of children) {
+		if (child.type === 'text' && !child.value.trim())
+			continue
+		if (child.type !== 'element')
+			return undefined
+		const el = child as MDCElement
+		if (el.tag === 'input' && el.props?.type === 'checkbox')
+			return el
+		if (el.tag === 'p')
+			return findTaskCheckbox(el.children)
+		return undefined
+	}
+	return undefined
+}
+
 function sanitizeNode(node: MDCNode): MDCNode[] {
 	if (node.type === 'comment')
 		return []
@@ -93,8 +125,10 @@ function sanitizeNode(node: MDCNode): MDCNode[] {
 		return [node]
 	const element = node as MDCElement
 	// 任务列表的复选框：只保留只读的，其余 input 一律删掉
-	if (element.tag === 'input' && element.props?.type === 'checkbox')
-		return [{ ...element, props: { type: 'checkbox', disabled: true, checked: Boolean(element.props.checked) }, children: [] }]
+	if (element.tag === 'input' && element.props?.type === 'checkbox') {
+		const label = typeof element.props['aria-label'] === 'string' && element.props['aria-label'].trim() ? element.props['aria-label'].trim() : undefined
+		return [{ ...element, props: { type: 'checkbox', disabled: true, checked: Boolean(element.props.checked), ...(label ? { 'aria-label': label } : {}) }, children: [] }]
+	}
 	if (DROPPED_TAGS.has(element.tag.toLowerCase()))
 		return []
 	if (element.tag === 'h1')
@@ -116,6 +150,11 @@ function sanitizeNode(node: MDCNode): MDCNode[] {
 			return []
 	}
 	element.children = sanitizeChildren(element.children)
+	if (element.tag === 'li') {
+		const box = findTaskCheckbox(element.children)
+		if (box && !box.props?.['aria-label'])
+			box.props = { ...box.props, 'aria-label': taskItemPlainText(element.children) || 'Task' }
+	}
 	// 链接去掉 href 后只留文字（ProseA 要求 href 必填）；图片没了地址就整个删掉
 	if (element.tag === 'a' && !element.props?.href)
 		return element.children

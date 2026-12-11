@@ -92,11 +92,11 @@ const meta = computed(() => [props.site || getDomain(props.link), ...facts.value
 	/* 内部需要是块元素 */
 	.link-card-description {
 		overflow: hidden;
-		opacity: 0.5;
 		margin-top: 0.2em;
 		font-size: 0.9em;
 		white-space: nowrap;
 		text-overflow: ellipsis;
+		color: var(--c-text-3);
 	}
 
 	&.has-accent {

@@ -50,7 +50,7 @@ const uiLang = useUiLang()
 					icon="tabler:clock-edit"
 				/>
 
-				<span v-if="categories" :style="{ color: getCategoryColor(categories[0]) }">
+				<span v-if="categories" class="article-category" :style="getCategoryTextStyle(categories[0])">
 					<Icon :name="getCategoryIcon(categories[0])" />
 					{{ categories[0] }}
 				</span>
@@ -111,6 +111,14 @@ const uiLang = useUiLang()
 
 	.article-translated {
 		color: var(--c-primary);
+	}
+
+	.article-category {
+		color: var(--c-cat, inherit);
+
+		:global(.dark) & {
+			color: var(--c-cat-dark, var(--c-cat, inherit));
+		}
 	}
 }
 

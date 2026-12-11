@@ -111,7 +111,7 @@ onMounted(() => {
 		v-else
 		type="button"
 		class="video-facade"
-		:aria-label="t('content.loadVideoPlayer', { platform: platform.label })"
+		:title="t('content.loadVideoPlayer', { platform: platform.label })"
 		@click="activated = true"
 	>
 		<span class="video-facade-play" aria-hidden="true">

@@ -112,7 +112,7 @@ describe('路径 A 的节点映射', () => {
 	it('任务列表保留只读复选框', async () => {
 		const { body } = await render({ type: 'list', listType: 'check', children: [{ type: 'listitem', checked: true, children: [t('完成')] }] })
 		const box = elements(body, 'input')[0]!
-		expect(box.props).toEqual({ type: 'checkbox', disabled: true, checked: true })
+		expect(box.props).toEqual({ 'type': 'checkbox', 'disabled': true, 'checked': true, 'aria-label': '完成' })
 	})
 
 	it('公式交给路径 B 的解析器，输出与路径 B 逐字一致', async () => {
@@ -173,8 +173,8 @@ describe('路径 B 的容器映射到同一批组件', () => {
 	it('任务列表的复选框保留为只读', async () => {
 		const { body } = await renderMarkdownBody('- [x] 完成\n- [ ] 未完成')
 		expect(elements(body, 'input').map(n => n.props)).toEqual([
-			{ type: 'checkbox', disabled: true, checked: true },
-			{ type: 'checkbox', disabled: true, checked: false },
+			{ 'type': 'checkbox', 'disabled': true, 'checked': true, 'aria-label': '完成' },
+			{ 'type': 'checkbox', 'disabled': true, 'checked': false, 'aria-label': '未完成' },
 		])
 	})
 })

@@ -54,6 +54,10 @@ const { data: siteLikes } = useLazyAsyncData('mx-like-site', async () => {
 }, { server: false })
 const likedSite = useLocalStorage('mx-clarity:liked-site', false)
 const liking = ref(false)
+const likeTitle = computed(() => likedSite.value ? t('site.likedSite') : t('site.likeSite'))
+const likeAriaLabel = computed(() => siteLikes.value?.count
+	? `${likeTitle.value} ${formatNumber(siteLikes.value.count, uiLang.value)}`
+	: likeTitle.value)
 async function likeThisSite() {
 	if (liking.value || likedSite.value)
 		return
@@ -78,8 +82,8 @@ async function likeThisSite() {
 		<button
 			type="button"
 			class="like-site"
-			:aria-label="t('site.likeSite')"
-			:title="likedSite ? t('site.likedSite') : t('site.likeSite')"
+			:aria-label="likeAriaLabel"
+			:title="likeTitle"
 			:aria-pressed="likedSite"
 			:disabled="liking"
 			@click="likeThisSite"
