@@ -26,12 +26,14 @@ function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
 	return Promise.race([promise, new Promise<null>(resolve => setTimeout(resolve, ms, null))])
 }
 
+const stockClient = () => useServerMxClient(undefined, { timeout: TIMEOUT, trackHealth: false })
+
 const getCachedQuote = defineCachedFunction(
-	(symbol: string) => loadStockQuote(useServerMxClient(), symbol).then(quote => quote ?? null, () => null),
+	(symbol: string) => runDetachedHealthScope(() => loadStockQuote(stockClient(), symbol).then(quote => quote ?? null, () => null)),
 	{ name: 'mx-stock-quote', maxAge: 60, getKey: (symbol: string) => symbol },
 )
 
-const loadBars = (symbol: string, interval: string, from: string, to: string) => loadStockBars(useServerMxClient(), symbol, interval, from, to).then(bars => bars ?? null, () => null)
+const loadBars = (symbol: string, interval: string, from: string, to: string) => runDetachedHealthScope(() => loadStockBars(stockClient(), symbol, interval, from, to).then(bars => bars ?? null, () => null))
 const barsKey = (symbol: string, interval: string, from: string, to: string) => `${symbol}|${interval}|${from}|${to}`
 /** 区间还没结束的 K 线：10 分钟 */
 const getCachedLiveBars = defineCachedFunction(loadBars, { name: 'mx-stock-bars', maxAge: 600, getKey: barsKey })

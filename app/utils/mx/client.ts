@@ -5,13 +5,10 @@ import { allControllers, createClient, simpleCamelcaseKeys } from '@mx-space/api
  *
  * 纯模块：不依赖 Nuxt 运行时，Nitro 路由和单测都从这里取 client；浏览器的 client 由 browser.ts 用它建。
  */
-import apiClientPackage from '@mx-space/api-client/package.json'
 import { uiLangOf } from '~~/shared/utils/i18n'
 import { ORIGINAL_LANG } from '~~/shared/utils/lang'
 
-/** 单语言站，所有请求强制带 `?lang=zh`。它进 core 的缓存键，能挡住跨访客的语言污染 */
-/** 装的 api-client 版本（启动日志与侧栏技术信息用） */
-export const API_CLIENT_VERSION: string = apiClientPackage.version
+export { API_CLIENT_VERSION } from './version'
 
 export const SITE_LANG = 'zh'
 
@@ -71,7 +68,10 @@ export function retryAfterMs(error: unknown): number | undefined {
 	const response = (error as { response?: Response } | undefined)?.response
 	if (response?.status !== 429)
 		return undefined
-	const seconds = Number(response.headers.get('retry-after'))
+	const header = response.headers.get('retry-after')?.trim()
+	if (!header)
+		return undefined
+	const seconds = Number(header)
 	return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : undefined
 }
 

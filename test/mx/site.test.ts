@@ -56,12 +56,17 @@ describe('站点配置的降级链', () => {
 		expect(site.author.avatar).toBe(blogConfig.author.avatar)
 	})
 
-	it('两级都失败：抛出第一级的错误，交给调用方退到静态值', async () => {
-		const { client } = clientWith(() => {
-			throw new TypeError('fetch failed')
-		})
-		const error = await loadSiteConfig(client).catch(e => e)
-		expect(classifyMxError(error).kind).toBe('unavailable')
+	it('两级都失败：抛出第一级的错误，交给调用方退到静态值；网络断连/超时/429/503 快速短路，不再追加第二级请求', async () => {
+		for (const makeResponse of [
+			() => { throw new TypeError('fetch failed') },
+			() => jsonResponse({ error: { code: 'RATE_LIMITED', message: 'slow down' } }, { status: 429 }),
+			() => jsonResponse({ error: { code: 'SERVICE_UNAVAILABLE', message: 'down' } }, { status: 503 }),
+		]) {
+			const { client, requests } = clientWith(makeResponse)
+			const error = await loadSiteConfig(client).catch(e => e)
+			expect(requests).toHaveLength(1)
+			expect(['unavailable', 'rate-limited']).toContain(classifyMxError(error).kind)
+		}
 	})
 
 	it('静态兜底取自 blog.config.ts，且关闭评论', () => {

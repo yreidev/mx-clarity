@@ -57,6 +57,8 @@ describe('每页请求预算', () => {
 		['首页', '/', 0],
 		['文章详情', '/posts/tech/mx-syntax-sample', 1],
 		['日记详情', '/notes/2', 1],
+		['日记列表', '/notes', 0],
+		['AI 概览', '/llms.txt', 0],
 		['列表页', '/posts/tech', 0],
 		['归档', '/archive', 0],
 	])('%s 缓存热了之后打到 core 的请求不超过 %s 个', async (_, path, budget) => {
@@ -195,10 +197,12 @@ describe('core 连不上', () => {
 		await down?.close()
 	})
 
-	it('首页照样渲染兜底的站名，不白屏；health 是 503；日志里有结构化的降级记录', async () => {
+	it('首页照样渲染兜底的站名，不白屏；/atom.xml 双败回 503 不写空缓存；health 是 503；日志里有结构化的降级记录', async () => {
 		const res = await fetch(`${down.url}/`)
 		expect(res.status).toBe(200)
 		expect(await res.text()).toContain('我的博客')
+		const feed = await fetch(`${down.url}/atom.xml`)
+		expect(feed.status).toBe(503)
 		const health = await fetch(`${down.url}/api/mx/health`)
 		expect(health.status).toBe(503)
 		expect(await health.json()).toEqual({ status: 'degraded', core: 'down' })

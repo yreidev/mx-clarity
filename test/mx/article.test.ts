@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mxPostKey } from '../../app/composables/useMxPosts'
-import { articleFromPost, readingTimeOf, resolveArticleType, safeUrl, translationOf } from '../../app/utils/mx/adapter'
+import { articleFromPost, memoizedReadingTimeOf, readingTimeOf, resolveArticleType, safeUrl, translationOf } from '../../app/utils/mx/adapter'
 import { loadAllArticles, POST_PAGE_SIZE } from '../../app/utils/mx/posts'
 import blogConfig from '../../blog.config'
 import { adjacentArticles, articleKeywordsOf, keywordsText } from '../../shared/utils/article'
@@ -215,5 +215,17 @@ describe('详情数据的 key 与上一篇、下一篇', () => {
 		expect(adjacentArticles(sorted, '/ja/posts/tech/a')).toEqual([undefined, sorted[1]])
 		expect(adjacentArticles(sorted, '/posts/tech/d')).toEqual([sorted[2], undefined])
 		expect(adjacentArticles(sorted, '/posts/tech/nope')).toEqual([])
+	})
+
+	it('阅读时间记忆化：同一 id 与正文复用同一对象，同长度的正文或译文变更能即时识别并重算', () => {
+		const first = memoizedReadingTimeOf('1001', '2026-01-01T00:00:00Z', '这是一段用于计算阅读时间的中文正文内容')
+		const second = memoizedReadingTimeOf('1001', '2026-01-01T00:00:00Z', '这是一段用于计算阅读时间的中文正文内容')
+		expect(second).toBe(first)
+
+		// 长度完全相同（4 字符）但字符组成不同（英文 1 词 vs 中文 2 字 + 英文 1 词 = 3 词），指纹不同不会串值
+		const enSameLen = memoizedReadingTimeOf('1002', '2026-01-01T00:00:00Z', 'abcd')
+		const zhSameLen = memoizedReadingTimeOf('1002', '2026-01-01T00:00:00Z', '汉字ab')
+		expect(enSameLen.words).toBe(1)
+		expect(zhSameLen.words).toBe(3)
 	})
 })

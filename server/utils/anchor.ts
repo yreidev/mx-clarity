@@ -12,7 +12,7 @@ import { parseLexicalState } from '~~/app/utils/mx/lexical'
  * 把站点配置这些缓存挤掉。没命中时转发访客 IP（不转 cookie，仍是匿名），拿不存在的 id 刷，core 的限流落在刷的人身上，不落在主题的 IP 上
  */
 const getCachedAnchorBlocks = defineCachedFunction(
-	async (refId: string, event?: H3Event): Promise<{ blocks: Record<string, AnchorBlock> | null } | null> => {
+	(refId: string, event?: H3Event): Promise<{ blocks: Record<string, AnchorBlock> | null } | null> => runDetachedHealthScope(async () => {
 		const entry = (await getCachedTimeline().catch(() => [])).find(item => item.id === refId)
 		const client = useServerMxClient(event)
 		const nid = entry?.type === 'note' ? Number(entry.path.split('/').pop()) : 0
@@ -21,7 +21,7 @@ const getCachedAnchorBlocks = defineCachedFunction(
 			return null
 		const state = raw.contentFormat === 'lexical' ? parseLexicalState(raw.content) : undefined
 		return { blocks: state ? anchorBlocksOf(state) : null }
-	},
+	}),
 	{
 		name: 'mx-anchor-blocks',
 		maxAge: 30,

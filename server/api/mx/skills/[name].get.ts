@@ -7,19 +7,14 @@ import { parseSkillMarkdown, rewriteSkillLinks, SKILL_NAME } from '~~/app/utils/
  * 拿不存在的名字刷，core 的限流落在刷的人身上，不落在主题的 IP 上
  */
 const getCachedSkill = defineCachedFunction(
-	async (name: string, ip?: string) => {
-		const text = await $fetch<string>(`${useRuntimeConfig().mxApiUrl}/s/sk/${encodeURIComponent(name)}/SKILL.md`, {
+	async (name: string, ip?: string) => runDetachedHealthScope(async () => {
+		const text = await coreRawFetch<string>(`/s/sk/${encodeURIComponent(name)}/SKILL.md`, {
 			responseType: 'text',
 			timeout: 5000,
-			retry: 0,
 			headers: ip ? { 'x-forwarded-for': ip } : undefined,
-		}).catch((error: unknown) => {
-			if (isCoreFetchFailure(error))
-				noteCoreFailure({ kind: 'unavailable' })
-			return undefined
-		})
+		}).catch(() => undefined)
 		return typeof text === 'string' && text.length <= 200_000 ? text : null
-	},
+	}),
 	{ name: 'mx-skill', maxAge: 300, getKey: (name: string, _ip?: string) => name, validate: entry => typeof entry.value === 'string' },
 )
 

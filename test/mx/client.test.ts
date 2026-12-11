@@ -85,12 +85,21 @@ describe('重试与错误分类', () => {
 		expect(sleeps).toEqual([1000])
 	})
 
-	it('429 且 retry-after 超过上限：不等，直接归为 rate-limited', async () => {
+	it('429 且 retry-after 超过上限或未带 retry-after：不等也不盲目 0ms 重试，直接归为 rate-limited', async () => {
 		const { client, requests, sleeps } = clientWith(() => rateLimited('10'), { maxRetryWaitMs: 2000 })
 		const error = await client.aggregate.getSiteMetadata().catch(e => e)
 		expect(requests).toHaveLength(1)
 		expect(sleeps).toEqual([])
 		expect(classifyMxError(error)).toMatchObject({ kind: 'rate-limited', status: 429, code: 'RATE_LIMITED' })
+
+		const withoutHeader = clientWith(
+			() => jsonResponse({ error: { code: 'RATE_LIMITED', message: 'Too many requests' } }, { status: 429 }),
+			{ maxRetryWaitMs: 2000 },
+		)
+		const error2 = await withoutHeader.client.aggregate.getSiteMetadata().catch(e => e)
+		expect(withoutHeader.requests).toHaveLength(1)
+		expect(withoutHeader.sleeps).toEqual([])
+		expect(classifyMxError(error2).kind).toBe('rate-limited')
 	})
 
 	it('写请求被限流不重试', async () => {

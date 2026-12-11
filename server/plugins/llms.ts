@@ -1,15 +1,13 @@
-import { loadNotePage } from '~~/app/utils/mx/notes'
-
 /**
  * `/llms.txt`（nuxt-llms）的内容改取 mx：站名、描述用站点配置，列出全部文章、最新一页日记（摘要是 core 的 AI 摘要）与独立页。
- * 原先由 Nuxt Content 喂，列的是上游作者的文章
+ * 全部复用服务端共享缓存，热态下零回源。
  */
 export default defineNitroPlugin((nitroApp) => {
 	nitroApp.hooks.hook('llms:generate', async (_event, options) => {
 		const [site, articles, notes, pages] = await Promise.all([
 			getCachedSiteConfig().catch(() => undefined),
 			getCachedArticles().catch(() => []),
-			loadNotePage(useServerMxClient(), 1).then(page => page.items).catch(() => []),
+			getCachedNotePage(1).then(page => page.items).catch(() => []),
 			getCachedPageLinks().catch(() => []),
 		])
 		if (site) {

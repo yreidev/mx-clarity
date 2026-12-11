@@ -38,6 +38,42 @@ export function readingTimeOf(text: string) {
 	}
 }
 
+const MAX_READING_TIME_CACHE = 5000
+const readingTimeCache = new Map<string, ReturnType<typeof readingTimeOf>>()
+
+/** 最多抽样 65 个字符做 FNV-1a 指纹（O(1) 零分配），区分同一 id 下的多语言译文或同长度改动 */
+function fastTextFingerprint(text: string) {
+	let hash = 2166136261
+	const step = Math.max(1, text.length >> 6)
+	for (let i = 0; i < text.length; i += step) {
+		hash ^= text.charCodeAt(i)
+		hash = Math.imul(hash, 16777619)
+	}
+	if (text.length > 0) {
+		hash ^= text.charCodeAt(text.length - 1)
+		hash = Math.imul(hash, 16777619)
+	}
+	return (hash >>> 0).toString(36)
+}
+
+/** 按内容 id + 修改时间 + 长度与轻量指纹做有界 LRU 记忆化，消除每 60 秒全量列表刷新的重复全文正则分词 */
+export function memoizedReadingTimeOf(id: string | undefined, version: string | undefined, text: string) {
+	if (!id)
+		return readingTimeOf(text)
+	const key = `${id}\0${version ?? ''}\0${text.length}\0${fastTextFingerprint(text)}`
+	const hit = readingTimeCache.get(key)
+	if (hit) {
+		readingTimeCache.delete(key)
+		readingTimeCache.set(key, hit)
+		return hit
+	}
+	const computed = readingTimeOf(text)
+	if (readingTimeCache.size >= MAX_READING_TIME_CACHE)
+		readingTimeCache.delete(readingTimeCache.keys().next().value!)
+	readingTimeCache.set(key, computed)
+	return computed
+}
+
 /**
  * `post.meta.type` → snippet 的分类映射 → app.config 的分类映射 → 第一个可用类型。
  * 取到的值不在 `allowed` 里时视为没取到。
@@ -94,7 +130,7 @@ export function articleFromPost(post: PostModel, options: ArticleMappingOptions 
 		premium: post.isPremium === true || undefined,
 		copyright: post.copyright === false ? false : undefined,
 		permalink: undefined,
-		readingTime: readingTimeOf(post.text ?? ''),
+		readingTime: memoizedReadingTimeOf(post.id, post.modifiedAt || post.createdAt, post.text ?? ''),
 		readCount: post.readCount ?? 0,
 		likeCount: post.likeCount ?? 0,
 		path: `/posts/${post.category?.slug}/${post.slug}`,
@@ -155,7 +191,7 @@ export function noteFromModel(note: NoteModel): NoteProps {
 		bookmark: Boolean(note.bookmark),
 		topic: note.topic ? topicLink(note.topic) : undefined,
 		excerpt: excerptOf(note.text ?? ''),
-		readingTime: readingTimeOf(note.text ?? ''),
+		readingTime: memoizedReadingTimeOf(note.id, note.modifiedAt || note.createdAt, note.text ?? ''),
 		readCount: note.readCount ?? 0,
 		likeCount: note.likeCount ?? 0,
 		path: `/notes/${note.nid}`,
@@ -435,7 +471,7 @@ export function articleFromPage(page: PageModel): ArticleProps {
 		tags: [],
 		type: ARTICLE_TYPES[0] as ArticleProps['type'],
 		image: safeUrl(meta.cover),
-		readingTime: readingTimeOf(page.text ?? ''),
+		readingTime: memoizedReadingTimeOf(page.id, page.modifiedAt || page.createdAt, page.text ?? ''),
 		path: `/${encodeURIComponent(page.slug)}`,
 		meta: { ...meta, __id: page.id },
 	}

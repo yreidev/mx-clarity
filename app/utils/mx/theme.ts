@@ -334,10 +334,33 @@ export function footerCopyrightOf(template: string, author: string, year: number
 	return template.replaceAll('{year}', String(year)).replaceAll('{author}', author)
 }
 
-/** ofetch 的错误：`status` 与解析好的响应体（core 的错误体是 `{ error: { code } }`）；连不上时没有 status */
+/**
+ * ofetch 与 api-client RequestError 的错误提取：
+ * 注意 api-client 对无响应错误（断连、超时）也会把顶层 `status` 兜成 500，需先看 `raw` 里是否有真实 `response`
+ */
 function fetchFailureOf(error: unknown) {
-	const e = error as { status?: number, statusCode?: number, data?: { error?: { code?: unknown } } } | undefined
-	return { status: Number(e?.status ?? e?.statusCode) || 0, code: String(e?.data?.error?.code ?? '') }
+	const e = error as {
+		status?: number
+		statusCode?: number
+		code?: unknown
+		response?: { status?: number }
+		raw?: { response?: { status?: number } }
+		data?: { error?: { code?: unknown } }
+	} | undefined
+	if (e && typeof e === 'object' && 'raw' in e && !e.raw?.response)
+		return { status: 0, code: 'NETWORK_ERROR' }
+	const status = Number(e?.status ?? e?.statusCode ?? e?.response?.status ?? e?.raw?.response?.status) || 0
+	const code = String(e?.data?.error?.code ?? e?.code ?? '')
+	return { status, code }
+}
+
+/** `/aggregate?theme=` 失败后是否继续尝试 `/s/theme/<名字>`：断连/超时（0）、429 限流、502/503/504 网关故障直接快速抛出 */
+function shouldFallbackThemeAggregate(failure: { status: number, code: string }) {
+	if (failure.status === 0 || failure.status === 429 || failure.code === 'RATE_LIMITED')
+		return false
+	if (failure.status === 502 || failure.status === 503 || failure.status === 504)
+		return false
+	return true
 }
 
 /** 按顺序找的片段名：自己的在前，其次兼容 Yohaku、Shiro 的（`theme/yohaku`、`theme/shiro`） */
@@ -421,7 +444,9 @@ export async function loadThemeConfig(sources: ThemeSources, lang?: string) {
 	try {
 		raw = await sources.aggregate()
 	}
-	catch {
+	catch (error) {
+		if (!shouldFallbackThemeAggregate(fetchFailureOf(error)))
+			throw error
 		viaAggregate = false
 	}
 	if (viaAggregate && (raw === undefined || raw === null)) {

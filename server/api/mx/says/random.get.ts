@@ -3,7 +3,7 @@ import { loadAllSays } from '~~/app/utils/mx/home'
 
 /** 全部说说（最多 200 条），全站缓存 10 分钟。不转发 core 的 `/says/random`：它每次读整张表，还按网址缓存 15 秒 */
 const getCachedAllSays = defineCachedFunction(
-	() => loadAllSays(useServerMxClient()),
+	() => runDetachedHealthScope(() => loadAllSays(useServerMxClient())),
 	{ name: 'mx-says-all', maxAge: 600, swr: true, getKey: () => 'all' },
 )
 

@@ -19,10 +19,14 @@ let theme: ThemeServer
 const PREMIUM = '/posts/tools/sample-list-code'
 /** 打开时 core 对所有 HTTP 请求回 503 */
 let coreDown = false
+/** 打开时仅 core 的 /search 回 503（验证旁路失败不连坐并发整页渲染） */
+let searchDown = false
 
 function handle(request: CoreRequest): CoreReply | undefined {
 	if (coreDown)
 		return { status: 503, body: { error: { code: 'SERVICE_UNAVAILABLE', message: 'down' } } }
+	if (searchDown && request.path.startsWith('/search'))
+		return { status: 503, body: { error: { code: 'SERVICE_UNAVAILABLE', message: 'search down' } } }
 	if (request.path.split('?')[0] === PREMIUM)
 		return { body: JSON.parse(readFileSync(new URL('../fixtures/mx/post-premium-free-window.json', import.meta.url), 'utf8')) }
 	return undefined
@@ -141,5 +145,45 @@ describe('整页缓存', () => {
 		expect((await page('/archive')).headers.get('x-page-cache')).toBe('HIT')
 		expect((await webhook('comment.create')).status).toBe(200)
 		expect((await page('/archive')).headers.get('x-page-cache')).toBe('HIT')
+	})
+
+	it('并发未命中合并渲染（SSR Singleflight）：只跑一次 SSR（1 MISS + 2 HIT），各自签发独立 nonce', async () => {
+		const responses = await Promise.all([page('/projects'), page('/projects'), page('/projects')])
+		expect(responses.map(res => res.status)).toEqual([200, 200, 200])
+		expect(responses.map(res => res.headers.get('x-page-cache')).sort()).toEqual(['HIT', 'HIT', 'MISS'])
+		const parsed = await Promise.all(responses.map(noncesOf))
+		for (const each of parsed) {
+			expect(each.header).toBeTruthy()
+			expect(each.inBody).toEqual([each.header])
+			expect(each.body).not.toContain('mx-nonce-')
+		}
+		expect(new Set(parsed.map(each => each.header)).size).toBe(3)
+	})
+
+	it('按栏目精准失效：say.update 只清 /says，不误清 /archive 等无关页面', async () => {
+		await page('/archive')
+		await page('/says')
+		expect((await page('/archive')).headers.get('x-page-cache')).toBe('HIT')
+		expect((await page('/says')).headers.get('x-page-cache')).toBe('HIT')
+		expect((await webhook('say.update')).status).toBe(200)
+		expect((await page('/says')).headers.get('x-page-cache')).toBe('MISS')
+		expect((await page('/archive')).headers.get('x-page-cache')).toBe('HIT')
+	})
+
+	it('请求级故障隔离：旁路接口 503 失败不会连坐并发正常页面的整页缓存', async () => {
+		searchDown = true
+		try {
+			const [failingSearch, normalPage] = await Promise.all([
+				fetch(`${theme.url}/api/mx/search?keyword=boom`),
+				page('/link'),
+			])
+			expect(failingSearch.status).toBe(503)
+			expect(normalPage.status).toBe(200)
+			expect(normalPage.headers.get('cache-control')).not.toBe('no-store')
+		}
+		finally {
+			searchDown = false
+		}
+		expect((await page('/link')).headers.get('x-page-cache')).toBe('HIT')
 	})
 })

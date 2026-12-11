@@ -6,7 +6,7 @@ import { loadReadingNow, publicReadingOnly, READING_BOARD_SIZE, topReadFrom } fr
  * 不然刚打开文章、马上去看页脚的人会看到过时的「没人在读」（打开页面时取的那次还没进房间）
  */
 const getReadingNow = defineCachedFunction(
-	() => loadReadingNow(useServerMxClient()),
+	() => runDetachedHealthScope(() => loadReadingNow(useServerMxClient())),
 	{ name: 'mx-reading-now', maxAge: 3, swr: false, getKey: () => 'now' },
 )
 

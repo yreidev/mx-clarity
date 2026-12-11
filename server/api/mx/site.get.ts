@@ -7,6 +7,7 @@ export default defineEventHandler(async (event) => {
 		return await getCachedSiteConfig(await requestLangOf(event))
 	}
 	catch (error) {
+		markRequestDegraded(event)
 		throw createError({ statusCode: 503, statusMessage: 'mx core unavailable', cause: error })
 	}
 })

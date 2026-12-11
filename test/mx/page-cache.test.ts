@@ -4,7 +4,7 @@
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { createPageStore, isStorablePage, pageCacheKeyOf, storableHeadersOf, withOwnCacheControl } from '../../server/utils/page-cache'
+import { beginOrJoinPageRender, createPageStore, isStorablePage, pageCacheKeyOf, storableHeadersOf, withOwnCacheControl } from '../../server/utils/page-cache'
 
 const base = { method: 'GET', path: '/', search: '', host: 'blog.example.com', accept: 'text/html,application/xhtml+xml', cookie: undefined }
 
@@ -88,6 +88,57 @@ describe('缓存本身', () => {
 		expect(store.get('huge', 1, 10_000)).toBeUndefined()
 		store.clear()
 		expect(store.size).toBe(0)
+	})
+
+	it('按路径精准淘汰与清理水位：横跨 Webhook 清理时刻的在途旧渲染不准写回缓存', () => {
+		const store = createPageStore({ maxEntries: 10, maxBytes: 1000 })
+		store.set('blog.example.com/archive', page('ARCHIVE', 10), 5)
+		store.set('blog.example.com/says', page('SAYS-OLD', 10), 5)
+		store.set('blog.example.com/en/says?page=2', page('SAYS-EN', 10), 5)
+
+		// t=50 仅清理 /says 相关页面
+		const removed = store.deleteMatching(key => key.includes('/says'), 50)
+		expect(removed).toBe(2)
+		expect(store.get('blog.example.com/archive', 60, 600_000)?.body).toBe('ARCHIVE')
+		expect(store.get('blog.example.com/says', 60, 600_000)).toBeUndefined()
+
+		// t=20 开始的旧 /says 在途渲染在 t=70 结束：早于清理水位（50），拒绝回写
+		expect(store.set('blog.example.com/says', page('STALE-SAYS', 70), 20)).toBe(false)
+		expect(store.get('blog.example.com/says', 75, 600_000)).toBeUndefined()
+
+		// t=20 开始的无关栏目（/projects）未受 /says 清理影响，照常入缓存
+		expect(store.set('blog.example.com/projects', page('PROJECTS', 70), 20)).toBe(true)
+		expect(store.get('blog.example.com/projects', 75, 600_000)?.body).toBe('PROJECTS')
+
+		// t=51 开始的新 /says 渲染晚于清理水位，正常入缓存
+		expect(store.set('blog.example.com/says', page('FRESH-SAYS', 80), 51)).toBe(true)
+		expect(store.get('blog.example.com/says', 85, 600_000)?.body).toBe('FRESH-SAYS')
+
+		// 全量清理后，早于全量清理水位的任何在途页面都不准回写
+		store.clear(100)
+		expect(store.set('blog.example.com/archive', page('STALE-ARCHIVE', 110), 90)).toBe(false)
+		expect(store.size).toBe(0)
+	})
+
+	it('并发 SSR Singleflight：Leader 产出的缓存页面直接共享给并发 Follower，不可缓存时唤醒回退', async () => {
+		const leader = beginOrJoinPageRender('blog.example.com/concurrent')
+		const follower = beginOrJoinPageRender('blog.example.com/concurrent')
+		expect(leader.role).toBe('leader')
+		expect(follower.role).toBe('follower')
+		const rendered = page('<html>mx-nonce</html>', 100)
+		if (leader.role === 'leader')
+			leader.finish(rendered)
+		if (follower.role === 'follower')
+			expect(await follower.wait).toEqual(rendered)
+
+		// 完成后后续未命中请求重新成为新 Leader；不可存时（finish(undefined)）Follower 收到 undefined
+		const nextLeader = beginOrJoinPageRender('blog.example.com/concurrent')
+		const nextFollower = beginOrJoinPageRender('blog.example.com/concurrent')
+		expect(nextLeader.role).toBe('leader')
+		if (nextLeader.role === 'leader')
+			nextLeader.finish(undefined)
+		if (nextFollower.role === 'follower')
+			expect(await nextFollower.wait).toBeUndefined()
 	})
 })
 

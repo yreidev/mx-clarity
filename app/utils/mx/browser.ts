@@ -19,6 +19,8 @@ export function browserMxClient(baseURL: string, fetch: MxFetch, lang?: string, 
 			fetch: (url, options) => fetch(url, { ...options, credentials }),
 			lang,
 			timeout: 10_000,
+			// 仅对只读 GET 生效（写请求在 client.ts 中不重试），平滑吸收短时 429 Retry-After 抖动
+			maxRetryWaitMs: 2000,
 		})
 		clients.set(key, client)
 	}

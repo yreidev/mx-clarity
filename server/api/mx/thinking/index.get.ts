@@ -3,7 +3,7 @@ import { loadThinking } from '~~/app/utils/mx/notes'
 
 /** 第一页全站缓存：固定键，一分钟最多打 core 一次 */
 const getCachedLatestThinking = defineCachedFunction(
-	() => loadThinking(useServerMxClient()),
+	() => runDetachedHealthScope(() => loadThinking(useServerMxClient())),
 	{ name: 'mx-thinking', maxAge: 60, swr: true, getKey: () => 'latest' },
 )
 

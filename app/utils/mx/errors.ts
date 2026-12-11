@@ -1,8 +1,23 @@
 /**
  * 把 api-client 抛出的错误归成几类，按 `code` 分支、不匹配 message 文案。
+ * 采用结构化类型守卫识别 RequestError，避免仅因 `instanceof` 把整包 `@mx-space/api-client` + Zod 拉进首屏入口。
  */
-import { RequestError } from '@mx-space/api-client'
 import { msg } from '~~/shared/utils/i18n'
+
+interface MxRequestErrorLike extends Error {
+	status?: unknown
+	code?: unknown
+	path?: string
+	raw?: unknown
+}
+
+function isMxRequestError(error: unknown): error is MxRequestErrorLike {
+	return error instanceof Error
+		&& 'status' in error
+		&& 'raw' in error
+		&& 'path' in error
+		&& (error.constructor?.name === 'RequestError' || 'details' in error)
+}
 
 /**
  * - `not-found`：资源不存在（错误 URL、文章被删）
@@ -24,7 +39,7 @@ export interface MxFailure {
 }
 
 export function classifyMxError(error: unknown): MxFailure {
-	if (!(error instanceof RequestError)) {
+	if (!isMxRequestError(error)) {
 		return { kind: 'unavailable', status: 0, code: 'UNKNOWN', message: error instanceof Error ? error.message : String(error) }
 	}
 	const base = { message: error.message, path: error.path }

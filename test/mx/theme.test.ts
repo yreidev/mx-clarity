@@ -176,12 +176,24 @@ describe('主题配置：读取', () => {
 		expect(config.nav.map(item => [item.text, item.url])).toEqual([['主页', '/'], ['归档', '/archive']])
 	})
 
-	it('都没有：默认值；私有的给提示；core 出错照抛', async () => {
+	it('都没有：默认值；私有的给提示；core 出错照抛；聚合接口断连/超时/429/503 时快速短路不再逐个打片段接口', async () => {
 		expect((await loadThemeConfig({ aggregate: noAggregate, snippet: snippets({}).snippet })).config).toEqual(defaultThemeConfig())
 		const { warnings } = await loadThemeConfig({ aggregate: noAggregate, snippet: snippets({ 'mx-clarity': PRIVATE }).snippet })
 		expect(warnings[0]).toContain('theme/mx-clarity')
 		await expect(loadThemeConfig({ aggregate: noAggregate, snippet: snippets({ 'mx-clarity': [500, { error: { code: 'INTERNAL', message: 'x' } }] }).snippet })).rejects.toThrow()
 		await expect(loadThemeConfig({ aggregate: noAggregate, snippet: () => Promise.reject(new TypeError('fetch failed')) })).rejects.toThrow('fetch failed')
+
+		for (const aggregateError of [
+			new TypeError('fetch failed'),
+			// api-client 在无响应时也会把顶层 status 设成 500，靠 raw 里没有 response 识别
+			Object.assign(new Error('timeout'), { status: 500, raw: {} }),
+			Object.assign(new Error('429'), { status: 429 }),
+			Object.assign(new Error('503'), { status: 503 }),
+		]) {
+			const probe = snippets({ 'mx-clarity': [200, { subtitle: '不该被请求' }] })
+			await expect(loadThemeConfig({ aggregate: () => Promise.reject(aggregateError), snippet: probe.snippet })).rejects.toBe(aggregateError)
+			expect(probe.asked).toEqual([])
+		}
 	})
 
 	it('yohaku / Shiro 的格式：只认页脚链接、简介、年份与备案号，其余不认，并提示', async () => {
