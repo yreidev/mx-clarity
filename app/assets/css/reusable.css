@@ -142,9 +142,32 @@
 	}
 }
 
+.visually-hidden {
+	position: absolute;
+	overflow: hidden;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	padding: 0;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 @media not (max-width: 768px) {
 	.hide-above-mobile {
 		display: none !important;
+	}
+
+	/* 桌面端保留在无障碍树中（供列表页维持单页有效 h1），仅在视觉上隐藏 */
+	.sr-only-above-mobile {
+		position: absolute !important;
+		overflow: hidden !important;
+		width: 1px !important;
+		height: 1px !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		clip-path: inset(50%) !important;
+		white-space: nowrap !important;
 	}
 }
 

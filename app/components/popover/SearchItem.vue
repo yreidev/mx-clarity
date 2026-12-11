@@ -22,30 +22,32 @@ const snippetParts = computed(() => props.snippet ? splitHighlight(props.snippet
 </script>
 
 <template>
-<UtilLink :to="path" class="search-item">
-	<hgroup class="text-creative">
-		<span class="title">
-			<template v-for="(part, index) in titleParts" :key="index">
+<li class="search-item-li">
+	<UtilLink :to="path" class="search-item">
+		<div class="search-item-title text-creative">
+			<span class="title">
+				<template v-for="(part, index) in titleParts" :key="index">
+					<mark v-if="part.hit">{{ part.text }}</mark>
+					<template v-else>{{ part.text }}</template>
+				</template>
+			</span>
+			<Icon :name="TYPES[type].icon" :title="TYPES[type].label" />
+		</div>
+		<p class="meta">
+			{{ TYPES[type].label }}<template v-if="category">
+				· {{ category }}
+			</template>
+		</p>
+		<p v-if="snippetParts.length" class="content">
+			<template v-for="(part, index) in snippetParts" :key="index">
 				<mark v-if="part.hit">{{ part.text }}</mark>
-				<template v-else>{{ part.text }}</template>
+				<template v-else>
+					{{ part.text }}
+				</template>
 			</template>
-		</span>
-		<Icon :name="TYPES[type].icon" :title="TYPES[type].label" />
-	</hgroup>
-	<p class="meta">
-		{{ TYPES[type].label }}<template v-if="category">
-			· {{ category }}
-		</template>
-	</p>
-	<p v-if="snippetParts.length" class="content">
-		<template v-for="(part, index) in snippetParts" :key="index">
-			<mark v-if="part.hit">{{ part.text }}</mark>
-			<template v-else>
-				{{ part.text }}
-			</template>
-		</template>
-	</p>
-</UtilLink>
+		</p>
+	</UtilLink>
+</li>
 </template>
 
 <style scoped>
@@ -56,6 +58,7 @@ const snippetParts = computed(() => props.snippet ? splitHighlight(props.snippet
 	border-radius: 0.5em;
 	transition: background-color 0.2s;
 
+	.search-item-li.active > &,
 	&.active {
 		background-color: var(--c-bg-soft);
 	}

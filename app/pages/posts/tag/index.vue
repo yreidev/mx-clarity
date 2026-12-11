@@ -27,7 +27,7 @@ if (!tags.value.length && error.value) {
 </template>
 
 <div class="tags-page proper-height">
-	<div class="hide-above-mobile">
+	<div class="sr-only-above-mobile">
 		<BlogHeader to="/" :suffix="t('post.tags')" tag="h1" />
 	</div>
 

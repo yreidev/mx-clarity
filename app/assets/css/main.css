@@ -20,7 +20,7 @@
 	text-size-adjust: none;
 	color: var(--c-text-1);
 	scroll-padding: 2rem;
-	scrollbar-color: var(--c-text-3) transparent;
+	scrollbar-color: var(--c-text-decor) transparent;
 	font-variant-alternates: styleset(open-digits, disambiguation, round-quotes-and-commas);
 	-webkit-tap-highlight-color: var(--c-primary-soft);
 

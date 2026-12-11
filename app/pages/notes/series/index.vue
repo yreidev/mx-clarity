@@ -7,7 +7,7 @@ const { data: topics, error, refresh } = await useMxTopics()
 </script>
 
 <template>
-<BlogHeader class="hide-above-mobile" to="/notes" :suffix="t('note.series')" tag="h1" />
+<BlogHeader class="sr-only-above-mobile" to="/notes" :suffix="t('note.series')" tag="h1" />
 
 <div class="topic-list proper-height">
 	<ZError v-if="error" icon="tabler:cloud-off" :title="t('note.seriesUnavailableRight')">

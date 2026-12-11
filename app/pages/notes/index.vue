@@ -11,7 +11,7 @@ const { data, error, refresh } = await useMxNotes(page)
 </script>
 
 <template>
-<BlogHeader class="hide-above-mobile" to="/" :suffix="t('common.diary')" tag="h1" />
+<BlogHeader class="sr-only-above-mobile" to="/" :suffix="t('common.diary')" tag="h1" />
 
 <div class="note-list proper-height">
 	<div class="note-list-nav">

@@ -38,7 +38,7 @@ const listRecommended = computed(() => orderBy(
 	<WidgetBlogTech />
 </template>
 
-<BlogHeader class="hide-above-mobile" to="/" tag="h1" />
+<BlogHeader class="sr-only-above-mobile" to="/" tag="h1" />
 
 <BlogUpdates />
 
@@ -71,6 +71,7 @@ const listRecommended = computed(() => orderBy(
 				:data-list-key="article.path"
 				v-bind="article"
 				:to="article.path"
+				:priority="index === 0 && (!listRecommended.length || page > 1 || Boolean(category))"
 				:use-updated="state === 'updated'"
 				:style="getFixedDelay(index * 0.05)"
 			/>

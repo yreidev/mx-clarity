@@ -78,10 +78,10 @@ if (import.meta.dev) {
 	text-align: center;
 	color: transparent;
 	transition: color 0.2s;
-	-webkit-text-stroke: 1px var(--c-text-3);
+	-webkit-text-stroke: 1px var(--c-text-decor);
 
 	&::selection, :hover > & {
-		color: var(--c-text-3);
+		color: var(--c-text-decor);
 	}
 }
 

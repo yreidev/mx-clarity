@@ -31,7 +31,7 @@ if (!articles.value.length) {
 </template>
 
 <div class="tag-page proper-height">
-	<div class="hide-above-mobile">
+	<div class="sr-only-above-mobile">
 		<BlogHeader to="/" :suffix="`#${tagName}`" tag="h1" />
 	</div>
 

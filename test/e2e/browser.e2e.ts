@@ -100,8 +100,13 @@ describe.skipIf(!chrome)('浏览器', () => {
 		const { page } = await open('/posts/tech/mx-syntax-sample')
 		await page.locator('.mermaid-diagram').scrollIntoViewIfNeeded()
 		await page.locator('.mermaid-diagram svg').waitFor()
+		await page.locator('pre.shiki').first().scrollIntoViewIfNeeded()
+		await page.locator('pre.shiki .line').first().waitFor()
 		expect(await page.locator('pre.shiki').count()).toBeGreaterThan(0)
 		expect(await page.locator('.katex').count()).toBeGreaterThan(0)
+		// 第三方视频默认显示点击占位，点开后再挂载 iframe（不提前连第三方播放器）
+		expect(await page.locator('iframe[src^="https://player.bilibili.com/"]').count()).toBe(0)
+		await page.locator('button.video-facade').click()
 		expect(await page.locator('iframe[src^="https://player.bilibili.com/"]').count()).toBe(1)
 		expect(await page.locator('meta[name="keywords"]').count()).toBeLessThanOrEqual(1)
 		expect(await violations(page)).toEqual([])
@@ -109,8 +114,17 @@ describe.skipIf(!chrome)('浏览器', () => {
 		await page.close()
 	})
 
-	it('无障碍：剧透能用键盘展开、提及链接带平台名、侧栏的搜索是按钮', async () => {
+	it('无障碍与按需样式：剧透能用键盘展开、提及链接带平台名、侧栏搜索是按钮、<menu> 仅含 <li>、无公式页不加载 KaTeX CSS', async () => {
+		const home = await open('/')
+		// 首页无公式，不加载 katex.min.css
+		expect(await home.page.locator('link[href*="katex"]').count()).toBe(0)
+		// 全页 <menu> 的直接子元素只能是 <li>（满足 Axe list 规则）
+		expect(await home.page.evaluate(() => [...document.querySelectorAll('menu > *')].filter(el => el.tagName !== 'LI').map(el => el.tagName))).toEqual([])
+		expect(await home.page.locator('h1').count()).toBe(1)
+		await home.page.close()
+
 		const { page } = await open('/posts/tech/mx-syntax-sample')
+		expect(await page.locator('link[href*="katex"]').count()).toBe(1)
 		const spoiler = page.locator('.blur[role="button"]').first()
 		expect(await spoiler.getAttribute('aria-expanded')).toBe('false')
 		expect(await spoiler.getAttribute('aria-label')).toBe('剧透内容，按下显示')

@@ -25,7 +25,7 @@ else {
 </script>
 
 <template>
-<BlogHeader class="hide-above-mobile" to="/notes/series" :suffix="data?.topic.name ?? t('note.series')" tag="h1" />
+<BlogHeader class="sr-only-above-mobile" to="/notes/series" :suffix="data?.topic.name ?? t('note.series')" tag="h1" />
 
 <div v-if="data" class="topic-detail proper-height">
 	<header class="topic-header">

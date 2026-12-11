@@ -18,7 +18,7 @@ const consoleUrl = computed(() => (me.value?.isOwner ? adminHomeUrlOf({ adminUrl
 
 <template>
 <UtilLink v-if="me" to="/membership" class="blog-reader" :title="t('site.membershipStatusSign', { name: me.name })">
-	<img v-if="me.avatar" class="blog-reader-avatar" :src="me.avatar" alt="" referrerpolicy="no-referrer">
+	<img v-if="me.avatar" class="blog-reader-avatar" :src="me.avatar" alt="" width="24" height="24" loading="lazy" decoding="async" referrerpolicy="no-referrer">
 	<Icon v-else name="tabler:user-circle" class="blog-reader-avatar" />
 	<span class="blog-reader-name">{{ me.name }}</span>
 	<span v-if="me.isOwner" class="blog-reader-badge">{{ t('common.owner') }}</span>

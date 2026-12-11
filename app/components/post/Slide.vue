@@ -30,8 +30,8 @@ useEventListener(carouselEl, 'wheel', (e) => {
 </script>
 
 <template>
-<div class="z-slide">
-	<div class="z-slide-header">
+<section class="z-slide" :aria-label="t('post.featuredPosts')">
+	<div class="z-slide-header" aria-hidden="true">
 		<span class="title text-creative">{{ t('post.featuredPosts') }}</span>
 		<div class="at-slide-hover">
 			<Icon name="tabler:mouse" />
@@ -48,7 +48,17 @@ useEventListener(carouselEl, 'wheel', (e) => {
 				:title="article.description"
 				:to="article.path"
 			>
-				<NuxtImg class="cover" :src="article.image" :alt="compConf.showTitle ? '' : article.title" />
+				<NuxtImg
+					class="cover"
+					:src="article.image"
+					:alt="compConf.showTitle ? '' : article.title"
+					width="320"
+					height="180"
+					sizes="(max-width: 768px) 80vw, 320px"
+					:loading="index === 0 ? 'eager' : 'lazy'"
+					:fetchpriority="index === 0 ? 'high' : undefined"
+					decoding="async"
+				/>
 
 				<div v-if="compConf.showTitle" class="stable-info text-creative">
 					{{ article.title }}
@@ -79,7 +89,7 @@ useEventListener(carouselEl, 'wheel', (e) => {
 			@click="carouselApi?.scrollNext()"
 		/>
 	</div>
-</div>
+</section>
 </template>
 
 <style scoped>
@@ -106,7 +116,7 @@ useEventListener(carouselEl, 'wheel', (e) => {
 	height: 3rem;
 	margin-bottom: -0.2rem;
 	mask-image: linear-gradient(#FFF, transparent);
-	color: var(--c-text-3);
+	color: var(--c-text-decor);
 
 	> .title {
 		font-size: 3rem;

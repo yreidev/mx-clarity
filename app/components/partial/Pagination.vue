@@ -54,16 +54,17 @@ if (import.meta.client) {
 	<template v-for="i in pageArr" :key="i">
 		<button
 			v-if="Number.isFinite(i)"
+			type="button"
 			class="pagination-num"
 			:class="{ active: i === page }"
 			:aria-label="t('site.page', { page: i })"
+			:aria-current="i === page ? 'page' : undefined"
 			@click="page = i"
 			v-text="i"
 		/>
-		<!-- TODO: 点击后自主选择目标页面 -->
-		<button v-else disabled class="pagination-num">
+		<span v-else class="pagination-num pagination-ellipsis" aria-hidden="true">
 			…
-		</button>
+		</span>
 	</template>
 	<ZButton
 		:disabled="page >= totalPages"
@@ -127,12 +128,16 @@ if (import.meta.client) {
 	}
 
 	> .pagination-num {
-		width: 3em;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 3em;
+		min-height: 2.5em;
 		transition: background-color 0.2s;
 
 		&:hover { background-color: var(--c-border); }
 
-		&:disabled { pointer-events: none; }
+		&:disabled, &.pagination-ellipsis { pointer-events: none; }
 
 		&.active {
 			background-color: var(--c-primary-soft);

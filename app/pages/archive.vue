@@ -56,6 +56,9 @@ function getArticleYear(article: ArticleProps) {
 </template>
 
 <div class="archive proper-height">
+	<h1 class="visually-hidden">
+		{{ t('common.archive') }}
+	</h1>
 	<PostOrderToggle
 		v-model:is-ascending="isAscending"
 		v-model:sort-order="sortOrder"
@@ -188,7 +191,7 @@ function getArticleYear(article: ArticleProps) {
 	transition: color 0.2s;
 
 	&::selection, :hover > & {
-		color: var(--c-text-3);
+		color: var(--c-text-decor);
 	}
 
 	:hover > & .archive-age {
@@ -204,7 +207,7 @@ function getArticleYear(article: ArticleProps) {
 		font-weight: 800;
 		line-height: 1;
 		z-index: -1;
-		-webkit-text-stroke: 1px var(--c-text-3);
+		-webkit-text-stroke: 1px var(--c-text-decor);
 	}
 
 	> .archive-age {

@@ -21,7 +21,7 @@ const LINKS = computed(() => [
 
 <template>
 <div class="projects proper-height">
-	<div class="hide-above-mobile">
+	<div class="sr-only-above-mobile">
 		<BlogHeader to="/" :suffix="t('common.projects')" tag="h1" />
 	</div>
 
@@ -40,7 +40,10 @@ const LINKS = computed(() => [
 					class="project-avatar"
 					:src="project.avatar"
 					:alt="project.name"
+					width="40"
+					height="40"
 					loading="lazy"
+					decoding="async"
 					referrerpolicy="no-referrer"
 				>
 				<Icon v-else class="project-avatar" name="tabler:package" />

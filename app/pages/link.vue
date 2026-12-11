@@ -38,7 +38,7 @@ const copyFields = computed(() => ({
 </script>
 
 <template>
-<div class="hide-above-mobile">
+<div class="sr-only-above-mobile">
 	<BlogHeader to="/" :suffix="t('common.friends')" tag="h1" />
 </div>
 

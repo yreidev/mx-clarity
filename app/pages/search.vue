@@ -31,7 +31,7 @@ useSeoMeta({
 
 <template>
 <div class="search-page proper-height">
-	<div class="hide-above-mobile">
+	<div class="sr-only-above-mobile">
 		<BlogHeader to="/" :suffix="t('common.search')" tag="h1" />
 	</div>
 

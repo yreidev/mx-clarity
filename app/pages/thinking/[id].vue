@@ -25,7 +25,7 @@ else {
 </script>
 
 <template>
-<BlogHeader class="hide-above-mobile" to="/thinking" :suffix="t('common.thinking')" tag="h1" />
+<BlogHeader class="sr-only-above-mobile" to="/thinking" :suffix="t('common.thinking')" tag="h1" />
 
 <div v-if="item" class="thinking-detail proper-height">
 	<ThinkingItem v-bind="item" detail />

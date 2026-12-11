@@ -30,6 +30,10 @@ const titleFont = computed(() => theme.value.header.titleFont
 		class="blog-logo round-cobblestone"
 		:class="{ circle: theme.header.showTitle }"
 		:alt="site.title"
+		width="48"
+		height="48"
+		loading="eager"
+		decoding="async"
 	/>
 
 	<div v-if="theme.header.showTitle" class="blog-text">
@@ -89,8 +93,8 @@ const titleFont = computed(() => theme.value.header.titleFont
 }
 
 .header-subtitle {
-	opacity: 0.5;
 	font-size: 0.75em;
+	color: var(--c-text-2);
 }
 
 @keyframes vf-weight {

@@ -54,7 +54,8 @@ useResizeObserver(resultContent, ([entry]) => {
 })
 
 const activeIndex = ref(0)
-const activeItem = () => listResult.value?.children[activeIndex.value] as HTMLAnchorElement | undefined
+const activeRow = () => listResult.value?.children[activeIndex.value] as HTMLElement | undefined
+const activeItem = () => activeRow()?.querySelector<HTMLAnchorElement>('a') ?? undefined
 
 whenever(() => props.open, focusInput)
 
@@ -84,11 +85,11 @@ function updateActiveIndex(index: number, isKeyboard = false) {
 	if (index < 0 || index >= (listResult.value?.children.length ?? 0))
 		return
 	activeIndex.value = index
-	selectedId = activeItem()?.dataset.resultId
+	selectedId = activeRow()?.dataset.resultId
 	if (isKeyboard)
 		isKeyboardMode.value = true
 	if (isKeyboardMode.value)
-		activeItem()?.scrollIntoView({ block: 'nearest' })
+		activeRow()?.scrollIntoView({ block: 'nearest' })
 }
 
 function openActiveItem() {
@@ -112,6 +113,7 @@ function openActiveItem() {
 				incremental
 				class="search-input"
 				:placeholder="t('search.typeSearch')"
+				:aria-label="t('common.search')"
 				@keydown.up.prevent
 				@keydown.down.prevent
 			>

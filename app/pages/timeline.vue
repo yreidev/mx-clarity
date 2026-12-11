@@ -130,7 +130,7 @@ onMounted(() => {
 </template>
 
 <div class="timeline proper-height">
-	<div class="hide-above-mobile">
+	<div class="sr-only-above-mobile">
 		<BlogHeader to="/" :suffix="t('common.timeline')" tag="h1" />
 	</div>
 
@@ -283,7 +283,7 @@ onMounted(() => {
 		font-weight: 800;
 		line-height: 1;
 		color: transparent;
-		-webkit-text-stroke: 1px var(--c-text-3);
+		-webkit-text-stroke: 1px var(--c-text-decor);
 	}
 }
 

@@ -72,7 +72,7 @@ function articleLabel(article: MembershipMe['articles'][number]) {
 
 <template>
 <div class="membership proper-height">
-	<div class="hide-above-mobile">
+	<div class="sr-only-above-mobile">
 		<BlogHeader to="/" :suffix="t('common.membership')" tag="h1" />
 	</div>
 

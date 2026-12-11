@@ -60,8 +60,8 @@ const t = useT()
 	}
 
 	.dim-hover {
-		opacity: 0.4;
-		transition: opacity 0.2s;
+		color: var(--c-text-3);
+		transition: color 0.2s;
 	}
 
 	:deep(time) {
@@ -79,7 +79,7 @@ const t = useT()
 		}
 
 		.dim-hover {
-			opacity: 1;
+			color: var(--c-text);
 		}
 	}
 }

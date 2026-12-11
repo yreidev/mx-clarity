@@ -158,7 +158,6 @@ const t = useT()
 }
 
 .search-btn {
-	opacity: 0.5;
 	/* 原生按钮的默认样式去掉，外观与原先的 div 一致 */
 	width: 100%;
 	margin: 1rem 0;
@@ -168,14 +167,14 @@ const t = useT()
 	background: none;
 	font: inherit;
 	text-align: start;
-	color: inherit;
+	color: var(--c-text-2);
 	cursor: text;
 	user-select: none;
 
 	&:hover {
-		opacity: 1;
 		outline-color: transparent;
 		background-color: transparent;
+		color: var(--c-text);
 	}
 }
 

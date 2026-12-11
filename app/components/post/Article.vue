@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ArticleProps } from '~/types/article'
 
-const props = defineProps<{ useUpdated?: boolean } & ArticleProps>()
+const props = defineProps<{ to?: string, useUpdated?: boolean, priority?: boolean } & ArticleProps>()
 
 const showAllDate = isTimeDiffSignificant(props.date, props.updated)
 const t = useT()
@@ -9,60 +9,76 @@ const uiLang = useUiLang()
 </script>
 
 <template>
-<UtilLink class="article-card card upraise" :data-transition-key="path" data-transition-enter>
-	<NuxtImg v-if="image" class="article-cover" :src="image" :alt="title" />
-	<article>
-		<h2 class="article-title text-creative">
-			{{ title }}
-		</h2>
+<li class="article-list-item">
+	<UtilLink :to="to ?? path" class="article-card card upraise" :data-transition-key="path" data-transition-enter>
+		<NuxtImg
+			v-if="image"
+			class="article-cover"
+			:src="image"
+			:alt="title"
+			width="320"
+			height="180"
+			sizes="(max-width: 528px) 100vw, 320px"
+			:loading="priority ? 'eager' : 'lazy'"
+			:fetchpriority="priority ? 'high' : undefined"
+			decoding="async"
+		/>
+		<article>
+			<h2 class="article-title text-creative">
+				{{ title }}
+			</h2>
 
-		<p v-if="description" class="article-description">
-			{{ description }}
-		</p>
+			<p v-if="description" class="article-description">
+				{{ description }}
+			</p>
 
-		<div class="article-info">
-			<UtilDate
-				v-if="date && (showAllDate || !useUpdated || !updated)"
-				:date
-				icon="tabler:pencil-minus"
-			/>
+			<div class="article-info">
+				<UtilDate
+					v-if="date && (showAllDate || !useUpdated || !updated)"
+					:date
+					icon="tabler:pencil-minus"
+				/>
 
-			<UtilDate
-				v-if="updated && (showAllDate || useUpdated)"
-				:class="{ 'use-updated': useUpdated }"
-				:date="updated"
-				icon="tabler:clock-edit"
-			/>
+				<UtilDate
+					v-if="updated && (showAllDate || useUpdated)"
+					:class="{ 'use-updated': useUpdated }"
+					:date="updated"
+					icon="tabler:clock-edit"
+				/>
 
-			<span v-if="categories" :style="{ color: getCategoryColor(categories[0]) }">
-				<Icon :name="getCategoryIcon(categories[0])" />
-				{{ categories[0] }}
-			</span>
+				<span v-if="categories" :style="{ color: getCategoryColor(categories[0]) }">
+					<Icon :name="getCategoryIcon(categories[0])" />
+					{{ categories[0] }}
+				</span>
 
-			<!-- 前缀版的列表里，这一篇拿到的是 AI 译文 -->
-			<span v-if="translated" class="article-translated">
-				<Icon name="tabler:language" />
-				{{ t('post.aiTranslation') }}
-			</span>
+				<!-- 前缀版的列表里，这一篇拿到的是 AI 译文 -->
+				<span v-if="translated" class="article-translated">
+					<Icon name="tabler:language" />
+					{{ t('post.aiTranslation') }}
+				</span>
 
-			<!-- 付费文章的字数只按预览算，不准，换成付费标记 -->
-			<span v-if="premium" class="article-words">
-				<Icon name="tabler:lock" />{{ t('post.membersOnly') }}
-			</span>
-			<span v-else-if="readingTime?.words" class="article-words">
-				<Icon name="tabler:pilcrow" />
-				{{ t('common.words', { n: formatNumber(readingTime?.words, uiLang) }) }}
-			</span>
-		</div>
-	</article>
-</UtilLink>
+				<!-- 付费文章的字数只按预览算，不准，换成付费标记 -->
+				<span v-if="premium" class="article-words">
+					<Icon name="tabler:lock" />{{ t('post.membersOnly') }}
+				</span>
+				<span v-else-if="readingTime?.words" class="article-words">
+					<Icon name="tabler:pilcrow" />
+					{{ t('common.words', { n: formatNumber(readingTime?.words, uiLang) }) }}
+				</span>
+			</div>
+		</article>
+	</UtilLink>
+</li>
 </template>
 
 <style scoped>
+.article-list-item {
+	margin: 1em 0;
+}
+
 .article-card {
 	container-type: inline-size;
 	position: relative;
-	margin: 1em 0;
 	border-radius: 0.8em;
 	color: var(--c-text);
 	animation: float-in var(--motion-duration) var(--motion-easing) var(--delay, 0s) backwards;
