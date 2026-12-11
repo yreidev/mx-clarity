@@ -6,9 +6,6 @@
  * 服务端发给浏览器的报错与状态文案（`msg()`）照旧是中文，浏览器显示时经 `t()` 按中文反查到 id 再取当前语言，
  * 接口与日志都不用改。纯函数，服务端与浏览器共用
  */
-import en from '../locales/en'
-import ja from '../locales/ja'
-import ko from '../locales/ko'
 import zh from '../locales/zh'
 
 export type UiLang = 'zh' | 'en' | 'ja' | 'ko'
@@ -21,10 +18,10 @@ export type Message = string | { one: string, other: string }
 
 export type MessageParams = Record<string, string | number>
 
-type Namespaces = Record<string, Record<string, Message>>
+export type LocaleNamespaces = Record<string, Record<string, Message>>
 
 /** `{ comment: { send: … } }` → `{ 'comment.send': … }` */
-function flatten(namespaces: Namespaces) {
+function flatten(namespaces: LocaleNamespaces) {
 	const out: Record<string, Message> = {}
 	for (const [ns, table] of Object.entries(namespaces)) {
 		for (const [id, message] of Object.entries(table))
@@ -33,16 +30,42 @@ function flatten(namespaces: Namespaces) {
 	return out
 }
 
-const CATALOGS: Record<UiLang, Record<string, Message>> = {
-	zh: flatten(zh as Namespaces),
-	en: flatten(en as Namespaces),
-	ja: flatten(ja as Namespaces),
-	ko: flatten(ko as Namespaces),
+const CATALOGS: Partial<Record<UiLang, Record<string, Message>>> = {
+	zh: flatten(zh as LocaleNamespaces),
+}
+
+const CATALOG_LOADERS: Record<Exclude<UiLang, 'zh'>, () => Promise<{ default: LocaleNamespaces }>> = {
+	en: () => import('../locales/en') as Promise<{ default: LocaleNamespaces }>,
+	ja: () => import('../locales/ja') as Promise<{ default: LocaleNamespaces }>,
+	ko: () => import('../locales/ko') as Promise<{ default: LocaleNamespaces }>,
+}
+
+const inflightCatalogs = new Map<UiLang, Promise<void>>()
+
+/** 同步注册一种界面语言词典（服务端启动与单测预载用） */
+export function registerUiCatalog(lang: UiLang, namespaces: LocaleNamespaces) {
+	CATALOGS[lang] = flatten(namespaces)
+}
+
+/** 按需加载界面语言词典：中文已内置，其余语言在客户端切到对应前缀页时才下载（约 30 KB/语种） */
+export async function ensureUiCatalog(lang: UiLang): Promise<void> {
+	if (lang === 'zh' || CATALOGS[lang])
+		return
+	let task = inflightCatalogs.get(lang)
+	if (!task) {
+		task = CATALOG_LOADERS[lang]().then(({ default: namespaces }) => {
+			CATALOGS[lang] = flatten(namespaces)
+		}).finally(() => {
+			inflightCatalogs.delete(lang)
+		})
+		inflightCatalogs.set(lang, task)
+	}
+	await task
 }
 
 /** 中文 → id：服务端发来的中文文案、站长用了主题默认值的导航名，按它找到 id 再取当前语言。同一句中文先登记的优先 */
 const ID_OF_ZH = new Map<string, string>()
-for (const [id, message] of Object.entries(CATALOGS.zh)) {
+for (const [id, message] of Object.entries(CATALOGS.zh!)) {
 	const text = typeof message === 'string' ? message : message.other
 	if (!ID_OF_ZH.has(text))
 		ID_OF_ZH.set(text, id)
@@ -88,12 +111,14 @@ function interpolate(text: string, params?: MessageParams) {
 
 /** `key` 是 id，或者一句中文（反查成 id）；返回这一语言的那一句，缺的依次退回英文、中文 */
 function lookup(lang: UiLang, key: string): Message | undefined {
-	const id = Object.hasOwn(CATALOGS.zh, key) ? key : ID_OF_ZH.get(key)
+	const zhCatalog = CATALOGS.zh!
+	const id = Object.hasOwn(zhCatalog, key) ? key : ID_OF_ZH.get(key)
 	if (!id)
 		return undefined
 	for (const candidate of [lang, 'en', 'zh'] as const) {
-		if (Object.hasOwn(CATALOGS[candidate], id))
-			return CATALOGS[candidate][id]
+		const catalog = CATALOGS[candidate]
+		if (catalog && Object.hasOwn(catalog, id))
+			return catalog[id]
 	}
 	return undefined
 }
@@ -115,7 +140,7 @@ export function translate(lang: UiLang | undefined, key: string, params?: Messag
  * 按 id 取中文原样返回，页面显示时再过 `t()`（按中文反查回 id）。单测按它收集 id
  */
 export function msg(id: string) {
-	const message = CATALOGS.zh[id]
+	const message = CATALOGS.zh![id]
 	if (message === undefined)
 		return id
 	return typeof message === 'string' ? message : message.other
@@ -131,5 +156,6 @@ export function visitorNameText(lang: UiLang | undefined, name: string) {
 
 /** 这一语言的表里有没有这个 id（单测与开发时的检查用） */
 export function hasMessage(lang: UiLang, id: string) {
-	return Object.hasOwn(CATALOGS[lang], id)
+	const catalog = CATALOGS[lang]
+	return Boolean(catalog && Object.hasOwn(catalog, id))
 }

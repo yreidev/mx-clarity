@@ -59,7 +59,7 @@ const subscribeDialog = useTemplateRef('subscribe-dialog')
 <footer class="blog-footer">
 	<nav class="footer-nav" :aria-label="t('site.footerNavigation')">
 		<div v-for="(group, groupIndex) in nav" :key="groupIndex">
-			<hgroup class="text-creative" v-text="t(group.title)" />
+			<p class="footer-group-title text-creative" v-text="t(group.title)" />
 			<menu>
 				<li v-for="(item, itemIndex) in group.items" :key="itemIndex">
 					<UtilLink :to="item.url">
@@ -89,7 +89,7 @@ const subscribeDialog = useTemplateRef('subscribe-dialog')
 		</button>
 		<BlogFooterReading v-if="readingOpen" id="footer-reading" />
 	</div>
-	<BlogSubscribeDialog v-if="subscribable" ref="subscribe-dialog" />
+	<LazyBlogSubscribeDialog v-if="subscribable" ref="subscribe-dialog" />
 </footer>
 </template>
 
@@ -105,7 +105,7 @@ const subscribeDialog = useTemplateRef('subscribe-dialog')
 		gap: 5vw clamp(2rem, 5%, 5vw);
 		padding-block: 3rem;
 
-		hgroup {
+		.footer-group-title {
 			margin: 0.5em;
 		}
 

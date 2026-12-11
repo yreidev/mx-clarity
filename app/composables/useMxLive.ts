@@ -1,20 +1,14 @@
 import type { Ref } from 'vue'
 import type { LiveServerMessage } from '~/types/live'
-import type { MxClient } from '~/utils/mx/client'
-import type { CommentMapOptions } from '~/utils/mx/comments'
-import type { RelayState } from '~/utils/mx/live'
-import { coreAckOf, coreWsUrlOf, presenceListOf, presenceReportOf, relayCoreFrame, roomFrame } from '~/utils/mx/live'
+import type { LiveContext, LiveEngine } from '~/utils/mx/live-runtime'
 
 /**
- * 实时活动：全站一条连接，浏览器直连 core 的 `/ws/web`（同源，由反向代理交给 core），帧由 app/utils/mx/live.ts 认、拆、组装。
- * 断线按指数退避重连（1–30 秒带抖动）；每 25 秒发一次 core 的 `ping`，10 秒收不到确认就当断了。
- * 进房间要等 core 确认（`room.join` 的 ack）才报阅读位置，报位置直接调 core 的 `presence/update`（不带 cookie，同一篇 2 秒最多一次）。
- * 服务端渲染时什么都不做，页面上的数字在浏览器里才出现。
- *
- * 连接由 `app/plugins/mx-live.client.ts` 在水合**之后**建立（`startMxLive`）：数字要是在水合完成前就到了，
- * 页脚、文章头部渲染出的 HTML 会和服务端的不一致（实测整页报 hydration mismatch）。
- * 组件里的 `useMxLive()` 只拿状态，不会提前连。
+ * 实时活动：全站一条连接，浏览器直连 core 的 `/ws/web`（同源，由反向代理交给 core）。
+ * 这里只保留轻量的响应式状态桩；真正的 WebSocket 引擎、帧协议与评论解析在 `app/utils/mx/live-runtime.ts`，
+ * 由 `app/plugins/mx-live.client.ts` 在水合**之后**按需异步加载，不进入首屏同步 JS 包。
  */
+
+export type { LiveContext }
 
 export interface MxLive {
 	/** 当前在线人数；还没连上时为空 */
@@ -30,77 +24,19 @@ export interface MxLive {
 	subscribe: (handler: (message: LiveServerMessage) => void) => () => void
 }
 
-/** 建立连接时要的东西，由插件从运行时配置、站点与主题配置里取 */
-export interface LiveContext {
-	/** 浏览器直连 core 的地址（同源的 `/api/v3`）；实时连接在同一主机的 `/ws/web` */
-	apiUrl: string
-	/** 报阅读位置、取在读列表用的客户端（不带 cookie） */
-	core: () => MxClient
-	/** 映射新评论用的站点设置 */
-	commentOptions: () => CommentMapOptions
-	/** 站长的名字：阅读位置里与它同名的写成「匿名」 */
-	ownerName: () => string | undefined
-}
-
-const SESSION_KEY = 'mx-clarity:live-session'
-const IDENTITY_KEY = 'mx-clarity:live-identity'
-const PING_INTERVAL = 25_000
-const PONG_TIMEOUT = 10_000
-/** 阅读位置最多这么久报一次 */
-const PRESENCE_INTERVAL = 2000
-
-/**
- * 存在 `sessionStorage` 里的随机串：会话 id 同一会话开多个标签页算一人（core 按它去重）；
- * 阅读位置的标识另起一个，不拿会话 id 当标识（core 会把标识广播给同一篇的读者）。
- * 局域网 http 下没有 crypto.randomUUID，用 getRandomValues
- */
-function storedId(key: string) {
-	try {
-		const saved = sessionStorage.getItem(key)
-		if (saved)
-			return saved
-	}
-	catch {}
-	const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('')
-	try {
-		sessionStorage.setItem(key, id)
-	}
-	catch {}
-	return id
-}
-
-interface LiveState extends MxLive {
+interface LiveHub extends MxLive {
 	start: (context: LiveContext) => void
 }
 
-function createLive(): LiveState {
+function createLiveHub(): LiveHub {
 	const online = ref<number>()
 	const reads = reactive<Record<string, number>>({})
-	let context: LiveContext | undefined
-	let socket: WebSocket | undefined
-	let room: string | undefined
-	let retries = 0
-	let pingTimer: ReturnType<typeof setInterval> | undefined
-	let pongTimer: ReturnType<typeof setTimeout> | undefined
 	const listeners = new Set<(message: LiveServerMessage) => void>()
-	let connectedBefore = false
-	/** 最近一次要报的位置；换房间时清掉 */
-	let position: { position: number, name?: string } | undefined
-	let presenceSentAt = 0
-	let presenceTimer: ReturnType<typeof setTimeout> | undefined
-	/** 这次 `room.join` 的信封 id，与 ack 对上才算进了房间 */
-	let joinId: string | undefined
-	let joins = 0
-	let joined = false
-	let pings = 0
-	let pingId: string | undefined
-	let sid = ''
-	const state: RelayState = { maskIdentity: identity => identity, liveDeskSignal: true }
-
-	const sendRaw = (frame: string) => {
-		if (socket?.readyState === WebSocket.OPEN)
-			socket.send(frame)
-	}
+	let engine: LiveEngine | undefined
+	let started = false
+	/** 引擎异步加载完成前暂存的房间与位置，连上后立刻回放 */
+	let pendingRoom: string | undefined
+	let pendingPresence: { position: number, name?: string } | undefined
 
 	function emit(message: LiveServerMessage) {
 		switch (message.type) {
@@ -119,136 +55,41 @@ function createLive(): LiveState {
 		}
 	}
 
-	function stopTimers() {
-		clearInterval(pingTimer)
-		clearTimeout(pongTimer)
-	}
-
-	function joinRoom() {
-		state.room = room
-		if (!room)
-			return
-		joined = false
-		joinId = `join-${++joins}`
-		sendRaw(roomFrame('room.join', room, joinId))
-	}
-
-	function reportPresence() {
-		clearTimeout(presenceTimer)
-		if (!room || !joined || !position || !context || !state.identity)
-			return
-		const wait = presenceSentAt + PRESENCE_INTERVAL - Date.now()
-		if (wait > 0) {
-			presenceTimer = setTimeout(reportPresence, wait)
-			return
-		}
-		presenceSentAt = Date.now()
-		const data = presenceReportOf({ identity: state.identity, room, sid, position: position.position, name: position.name, ownerName: context.ownerName() })
-		context.core().proxy('activity')('presence')('update').post<unknown>({ data } as never).catch(() => undefined)
-	}
-
-	/** 进了房间：补报位置，再取一份这一篇现在的在读列表（带 ts，绕开 core 的 15 秒缓存） */
-	function onJoined() {
-		joined = true
-		reportPresence()
-		const current = room
-		if (!current || !context)
-			return
-		context.core().proxy('activity')('presence').get<unknown>({ params: { roomName: `article-${current}`, ts: Date.now() }, transformResponse: false } as never).then((raw) => {
-			if (room === current && joined)
-				emit(presenceListOf(raw, state))
-		}).catch(() => undefined)
-	}
-
-	function scheduleReconnect() {
-		const delay = Math.min(30_000, 1000 * 2 ** retries) * (0.5 + Math.random() / 2)
-		retries++
-		setTimeout(open, delay)
-	}
-
-	function open() {
-		if (!context)
-			return
-		const ws = new WebSocket(coreWsUrlOf(new URL(context.apiUrl, location.href).href, sid))
-		socket = ws
-		ws.addEventListener('open', () => {
-			// 断线后又连上了：断线期间的推送丢了，告诉要的组件自己重新取一次
-			if (connectedBefore)
-				emit({ type: 'reconnected' })
-			connectedBefore = true
-			retries = 0
-			presenceSentAt = 0
-			joinRoom()
-			pingTimer = setInterval(() => {
-				pingId = `ping-${++pings}`
-				sendRaw(JSON.stringify({ v: 1, event: 'ping', id: pingId }))
-				pongTimer = setTimeout(() => ws.close(), PONG_TIMEOUT)
-			}, PING_INTERVAL)
-		})
-		ws.addEventListener('message', (event) => {
-			const raw = String(event.data)
-			const ack = coreAckOf(raw)
-			if (ack) {
-				if (ack.id === pingId)
-					clearTimeout(pongTimer)
-				else if (ack.ok && ack.id === joinId)
-					onJoined()
-				return
-			}
-			if (context) {
-				state.comments = context.commentOptions()
-				state.ownerName = context.ownerName()
-			}
-			const message = relayCoreFrame(raw, state)
-			if (message)
-				emit(message)
-		})
-		ws.addEventListener('close', () => {
-			stopTimers()
-			if (socket === ws) {
-				online.value = undefined
-				joined = false
-				scheduleReconnect()
-			}
-		})
-	}
-
 	return {
-		start(next) {
-			if (context)
+		start(context) {
+			if (started)
 				return
-			context = next
-			sid = storedId(SESSION_KEY)
-			state.identity = storedId(IDENTITY_KEY)
-			open()
+			started = true
+			import('~/utils/mx/live-runtime').then(({ startLiveEngine }) => {
+				engine = startLiveEngine(context, emit, () => {
+					online.value = undefined
+				})
+				if (pendingRoom) {
+					engine.join(pendingRoom)
+					if (pendingPresence)
+						engine.presence(pendingPresence.position, pendingPresence.name)
+				}
+			}).catch(() => {
+				started = false
+			})
 		},
 		online,
 		readCountOf: (kind, id) => reads[`${kind}:${id}`],
 		join(id) {
-			if (room === id)
-				return
-			if (room)
-				sendRaw(roomFrame('room.leave', room))
-			position = undefined
-			room = id
-			joinRoom()
+			pendingRoom = id
+			pendingPresence = undefined
+			engine?.join(id)
 		},
 		leave(id) {
-			if (room !== id)
-				return
-			sendRaw(roomFrame('room.leave', id))
-			room = undefined
-			state.room = undefined
-			joined = false
-			position = undefined
-			clearTimeout(presenceTimer)
+			if (pendingRoom === id) {
+				pendingRoom = undefined
+				pendingPresence = undefined
+			}
+			engine?.leave(id)
 		},
-		presence(value, name) {
-			const next = { position: Math.round(Math.min(100, Math.max(0, value))), ...(name ? { name: name.slice(0, 20) } : {}) }
-			if (position?.position === next.position && position.name === next.name)
-				return
-			position = next
-			reportPresence()
+		presence(position, name) {
+			pendingPresence = { position, name }
+			engine?.presence(position, name)
 		},
 		subscribe(handler) {
 			listeners.add(handler)
@@ -257,7 +98,7 @@ function createLive(): LiveState {
 	}
 }
 
-let instance: LiveState | undefined
+let instance: LiveHub | undefined
 
 const idle: MxLive = {
 	online: ref(),
@@ -271,7 +112,7 @@ const idle: MxLive = {
 export function useMxLive(): MxLive {
 	if (import.meta.server)
 		return idle
-	instance ??= createLive()
+	instance ??= createLiveHub()
 	return instance
 }
 
@@ -336,7 +177,7 @@ export function useLiveMessages(handler: (message: LiveServerMessage) => void) {
 export function startMxLive(context: LiveContext) {
 	if (import.meta.server)
 		return
-	instance ??= createLive()
+	instance ??= createLiveHub()
 	instance.start(context)
 }
 

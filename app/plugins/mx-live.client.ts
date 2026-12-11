@@ -12,7 +12,7 @@ export default defineNuxtPlugin(() => {
 	const config = useRuntimeConfig()
 	const nuxt = useNuxtApp()
 	const router = useRouter()
-	const core = useCoreClient({ anonymous: true })
+	const core = useLazyCoreClient({ anonymous: true })
 
 	function pageData<T>(key: string, fallback: () => T) {
 		const lang = routeLangOf(router.currentRoute.value.params.lang)
@@ -21,10 +21,13 @@ export default defineNuxtPlugin(() => {
 	const site = () => pageData<SiteConfig>('mx-site-config', staticSiteConfig)
 	const theme = () => pageData<ThemeConfig>('mx-theme-config', defaultThemeConfig)
 
-	onNuxtReady(() => startMxLive({
-		apiUrl: config.public.mxBrowserApiUrl || '/api/v3',
-		core,
-		commentOptions: () => commentMapOptionsOf(site(), theme()),
-		ownerName: () => site().author.name,
-	}))
+	onNuxtReady(async () => {
+		const { commentMapOptionsOf } = await import('~/composables/useCommentApi')
+		startMxLive({
+			apiUrl: config.public.mxBrowserApiUrl || '/api/v3',
+			core,
+			commentOptions: () => commentMapOptionsOf(site(), theme()),
+			ownerName: () => site().author.name,
+		})
+	})
 })

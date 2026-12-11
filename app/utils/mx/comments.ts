@@ -5,7 +5,7 @@
  * 注意 core 的公开评论接口本身就带着评论者的 `ip`、`agent` 和读者邮箱，浏览器直连时读者看得到原始返回。
  */
 import type { CommentModel } from '@mx-space/api-client'
-import type { CommentDraft, CommentEditResult, CommentHighlight, CommentIdentity, CommentLocateResult, CommentPage, CommentProps, CommentSort, CommentSubmitResult, CommentSubmitStatus, CommentThread, CommentThreadBatch, MyComment, MyCommentPage, MyCommentStatus, ReaderSession } from '../../types/comment'
+import type { CommentDraft, CommentEditResult, CommentHighlight, CommentIdentity, CommentLocateResult, CommentPage, CommentProps, CommentSort, CommentSubmitResult, CommentSubmitStatus, CommentThread, CommentThreadBatch, MyComment, MyCommentPage, MyCommentStatus } from '../../types/comment'
 import type { AnchorBlock, CoreBlockAnchor, CoreRangeAnchor } from './anchor'
 import type { MxClient } from './client'
 import type { MxFailure } from './errors'
@@ -17,7 +17,10 @@ import { anchorHighlightOf, commentAnchorOf, parseAnchorInput } from './anchor'
 import { commentExcerptOf, renderCommentBody } from './comment-body'
 import { classifyMxError } from './errors'
 import { paged } from './notes'
+import { httpsUrl, loadSessionIdentity, providerOf } from './reader'
 import { isMailAddress, objectField, stringField } from './validate'
+
+export { loadAuthProviders, loadReaderSession, loadSessionIdentity, readerFromSession } from './reader'
 
 export const COMMENT_PAGE_SIZE = 10
 
@@ -42,13 +45,6 @@ type RawComment = Pick<CommentModel, 'id' | 'author' | 'avatar' | 'url' | 'text'
 type RawThread = RawComment & {
 	replies?: RawComment[]
 	replyWindow?: { hasHidden?: boolean, hiddenCount?: number, nextCursor?: string | null }
-}
-
-const HTTPS_URL = /^https:\/\//i
-
-/** 头像只收 https：页面是 https 时 http 图片会被拦，也不该让评论者借头像降级连接 */
-function httpsUrl(url: unknown) {
-	return typeof url === 'string' && HTTPS_URL.test(url) ? url : undefined
 }
 
 /**
@@ -88,13 +84,6 @@ export function trustedAvatarOf(url: unknown, extraHosts: readonly string[] = []
 	}
 	const allowed = [...AVATAR_HOSTS, ...extraHosts].map(item => item.toLowerCase())
 	return allowed.some(item => host === item || host.endsWith(`.${item}`)) ? href : undefined
-}
-
-const PROVIDER = /^[a-z][\w-]{0,31}$/
-
-/** 社交登录方式的名字；邮箱密码登录（`credential`）不算 */
-function providerOf(value: unknown) {
-	return typeof value === 'string' && PROVIDER.test(value) && value !== 'credential' ? value : undefined
 }
 
 function identityOf(comment: RawComment): CommentIdentity {
@@ -353,48 +342,6 @@ export function commentErrorOf(failure: MxFailure): { statusCode: number, messag
 		default:
 			return { statusCode: 500, message: msg('comment.commentWasntSent') }
 	}
-}
-
-interface RawSession {
-	id?: string | null
-	name?: string | null
-	displayUsername?: string | null
-	handle?: string | null
-	image?: string | null
-	provider?: string | null
-	role?: string | null
-}
-
-/**
- * `GET /auth/session` → 当前读者。只取昵称、头像、登录方式和是否站长，邮箱等一概不要；
- * 读者 id 不下发，给了 `tagOf` 时换成不透明标识
- */
-export function readerFromSession(session: unknown, tagOf?: (readerId: string) => string): ReaderSession | null {
-	if (!session || typeof session !== 'object')
-		return null
-	const data = session as RawSession
-	const name = data.name?.trim() || data.displayUsername?.trim() || data.handle?.trim()
-	if (!name)
-		return null
-	const isOwner = data.role === 'owner'
-	return {
-		name,
-		avatar: httpsUrl(data.image),
-		provider: providerOf(data.provider),
-		isOwner,
-		tag: !isOwner && typeof data.id === 'string' && data.id && tagOf ? tagOf(data.id) : undefined,
-	}
-}
-
-export async function loadReaderSession(client: MxClient, tagOf?: (readerId: string) => string) {
-	return readerFromSession(await client.proxy('auth')('session').get<unknown>(), tagOf)
-}
-
-/** 服务端自己用的会话身份（读者 id 与是否站长），不往外传 */
-export async function loadSessionIdentity(client: MxClient): Promise<{ id: string, isOwner: boolean } | undefined> {
-	const data = objectField(await client.proxy('auth')('session').get<unknown>().catch(() => undefined))
-	const id = stringField(data.id)
-	return id ? { id, isOwner: data.role === 'owner' } : undefined
 }
 
 /** 编辑时浏览器交来的正文，规则与发评论相同；不合要求时返回提示 */
@@ -666,10 +613,4 @@ export async function loadMyComments(session: MxClient, anonymous: MxClient, pag
 		}
 	}))
 	return paged(items, res.pagination as Parameters<typeof paged>[1], page)
-}
-
-/** core 上已配置的社交登录方式，全站一样 */
-export async function loadAuthProviders(client: MxClient): Promise<string[]> {
-	const providers = await client.proxy('auth')('providers').get<unknown>()
-	return Array.isArray(providers) ? providers.filter((p): p is string => providerOf(p) !== undefined) : []
 }

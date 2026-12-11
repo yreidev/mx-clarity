@@ -14,7 +14,6 @@ import { msg } from '~~/shared/utils/i18n'
 import { safelyDecodeUriComponent } from '~~/shared/utils/link'
 import { commentExcerptOf } from './comment-body'
 import { trustedAvatarOf } from './comments'
-import { classifyMxError } from './errors'
 
 /** 公开内容（文章、游客可见的日记、独立页）：解码后的地址 → 缓存里的地址与标题，由调用方从缓存里拼 */
 export type PublicIndex = ReadonlyMap<string, { path: string, title: string }>
@@ -118,27 +117,7 @@ export async function loadRecentComments(client: MxClient, index: PublicIndex, a
 	}).slice(0, RECENT_COMMENTS)
 }
 
-/** 喜欢本站的总数；core 的 `GET /like_this` 回一个数 */
-export async function loadSiteLikes(client: MxClient) {
-	const count = await client.proxy('like_this').get<unknown>()
-	return typeof count === 'number' && Number.isFinite(count) && count >= 0 ? Math.floor(count) : 0
-}
-
-/**
- * 喜欢本站。core 按 IP 记（`POST /like_this`，204），同一个 IP 再点回 400「Once a day is enough」：当作已经喜欢过。
- * 按源码看这个集合从不清空，实际是每个 IP 只能点一次
- */
-export async function likeSite(client: MxClient): Promise<'liked' | 'already'> {
-	try {
-		await client.proxy('like_this').post({ data: {} })
-		return 'liked'
-	}
-	catch (error) {
-		if (classifyMxError(error).status === 400)
-			return 'already'
-		throw error
-	}
-}
+export { likeSite, loadSiteLikes } from './site-likes'
 
 /** 全部说说（随机说说用），最多 200 条 */
 export async function loadAllSays(client: MxClient): Promise<SayProps[]> {

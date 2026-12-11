@@ -1,4 +1,3 @@
-import { fromUrl, parseDomain, ParseResultType } from 'parse-domain'
 import { isPathFile } from 'site-config-stack/urls'
 import { msg } from './i18n'
 
@@ -10,18 +9,72 @@ const domainTip: Record<string, string> = {
 	'zeabur.app': msg('friends.zeaburDomain'),
 }
 
+/** 常见二级公共后缀（ICANN） */
+const ICANN_SECOND_LEVEL = new Set([
+	'ac.cn',
+	'ac.jp',
+	'ac.uk',
+	'co.in',
+	'co.jp',
+	'co.kr',
+	'co.nz',
+	'co.uk',
+	'com.au',
+	'com.br',
+	'com.cn',
+	'com.hk',
+	'com.sg',
+	'com.tw',
+	'edu.cn',
+	'gov.cn',
+	'ne.jp',
+	'net.cn',
+	'or.jp',
+	'org.cn',
+	'org.uk',
+])
+
+/** 常见托管平台私有后缀（useIcann=false 时保留租户三级域，useIcann=true 时归为平台主域） */
+const PRIVATE_SUFFIXES = new Set([
+	'blogspot.com',
+	'github.io',
+	'herokuapp.com',
+	'netlify.app',
+	'pages.dev',
+	'r2.dev',
+	'vercel.app',
+	'workers.dev',
+	'zeabur.app',
+])
+
 export function getDomain(url: string) {
-	const domain = fromUrl(url)
-	return typeof domain === 'symbol' ? url : domain
+	const raw = url.trim()
+	if (!raw)
+		return url
+	try {
+		const withScheme = /^[a-z][\w+.-]*:\/\//i.test(raw)
+			? raw
+			: raw.startsWith('//')
+				? `https:${raw}`
+				: `https://${raw}`
+		return new URL(withScheme).hostname.toLowerCase() || url
+	}
+	catch {
+		return url
+	}
 }
 
 export function getMainDomain(url: string, useIcann?: boolean) {
-	const hostname = getDomain(url)
-	const parseResult = parseDomain(hostname)
-	if (parseResult.type !== ParseResultType.Listed)
+	const hostname = getDomain(url).replace(/\.+$/, '')
+	if (!hostname || /^[\d.:[\]]+$/.test(hostname))
 		return hostname
-	const { domain, topLevelDomains } = useIcann ? parseResult.icann : parseResult
-	return `${domain}.${topLevelDomains.join('.')}`
+	const parts = hostname.split('.').filter(Boolean)
+	if (parts.length <= 2)
+		return hostname
+	const lastTwo = `${parts.at(-2)}.${parts.at(-1)}`
+	if (ICANN_SECOND_LEVEL.has(lastTwo) || (!useIcann && PRIVATE_SUFFIXES.has(lastTwo)))
+		return parts.slice(-3).join('.')
+	return lastTwo
 }
 
 export function getDomainType(mainDomain: string) {

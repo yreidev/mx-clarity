@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { UtilDate } from '#components'
-import { likeSite, loadSiteLikes } from '~/utils/mx/home'
 
 const { data: theme } = useMxTheme()
 const timeZone = useSiteTimeZone()
@@ -48,8 +47,11 @@ const blogStats = computed(() => [
 ])
 
 // 喜欢本站：浏览器直连 core，core 按 IP 记、每个 IP 只算一次；点过记在本机，按钮变成已喜欢
-const core = useCoreClient()
-const { data: siteLikes } = useLazyAsyncData('mx-like-site', async () => ({ count: await loadSiteLikes(core()).catch(() => 0) }), { server: false })
+const core = useLazyCoreClient()
+const { data: siteLikes } = useLazyAsyncData('mx-like-site', async () => {
+	const [client, { loadSiteLikes }] = await Promise.all([core(), import('~/utils/mx/site-likes')])
+	return { count: await loadSiteLikes(client).catch(() => 0) }
+}, { server: false })
 const likedSite = useLocalStorage('mx-clarity:liked-site', false)
 const liking = ref(false)
 async function likeThisSite() {
@@ -57,7 +59,8 @@ async function likeThisSite() {
 		return
 	liking.value = true
 	try {
-		const status = await likeSite(core())
+		const [client, { likeSite }] = await Promise.all([core(), import('~/utils/mx/site-likes')])
+		const status = await likeSite(client)
 		likedSite.value = true
 		if (status === 'liked' && siteLikes.value)
 			siteLikes.value = { count: siteLikes.value.count + 1 }

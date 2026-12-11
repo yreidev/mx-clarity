@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { LiveDesk, OwnerStatus } from '~/types/live'
-import { loadOwnerStatus } from '~/utils/mx/companion'
 
 /**
  * 侧栏顶部的站长「此刻」（在用的应用、在听的歌）与站长状态。主题配置 `liveDesk.enable`、`ownerStatus.fn` 默认都关，
@@ -23,10 +22,15 @@ const canSetStatus = computed(() => reader.value?.reader?.isOwner === true && Bo
 const status = ref<OwnerStatus | null>(null)
 const statusDialog = useTemplateRef<{ open: () => void }>('status-dialog')
 // 站长刚改完：直接问一次 core（本站缓存的那份最多晚一分钟）
-const core = useCoreClient()
+const core = useLazyCoreClient()
 async function reloadStatus() {
 	const fn = theme.value.ownerStatus.fn
-	status.value = fn ? await loadOwnerStatus(core(), fn) : null
+	if (!fn) {
+		status.value = null
+		return
+	}
+	const [client, { loadOwnerStatus }] = await Promise.all([core(), import('~/utils/mx/companion')])
+	status.value = await loadOwnerStatus(client, fn)
 }
 const now = ref(Date.now())
 
@@ -118,12 +122,12 @@ onMounted(async () => {
 		</button>
 	</p>
 	<p v-if="appText" class="live-desk-line" :title="appText">
-		<img v-if="visibleDesk?.app?.icon" class="live-desk-icon" :src="visibleDesk.app.icon" alt="" loading="lazy">
+		<img v-if="visibleDesk?.app?.icon" class="live-desk-icon" :src="visibleDesk.app.icon" alt="" width="16" height="16" loading="lazy" decoding="async">
 		<Icon v-else name="tabler:app-window" />
 		<span class="live-desk-text">{{ appText }}</span>
 	</p>
 	<div v-if="mediaText" class="live-desk-media">
-		<img v-if="visibleDesk?.media?.artwork" class="live-desk-artwork" :src="visibleDesk.media.artwork" alt="" loading="lazy">
+		<img v-if="visibleDesk?.media?.artwork" class="live-desk-artwork" :src="visibleDesk.media.artwork" alt="" width="36" height="36" loading="lazy" decoding="async">
 		<Icon v-else class="live-desk-artwork" :name="visibleDesk?.media?.kind === 'video' ? 'tabler:movie' : 'tabler:music'" />
 		<div class="live-desk-media-main">
 			<p class="live-desk-line" :title="mediaText">
@@ -136,7 +140,7 @@ onMounted(async () => {
 			</p>
 		</div>
 	</div>
-	<BlogOwnerStatusDialog v-if="canSetStatus" ref="status-dialog" :current="visibleStatus" @saved="reloadStatus" />
+	<LazyBlogOwnerStatusDialog v-if="canSetStatus" ref="status-dialog" :current="visibleStatus" @saved="reloadStatus" />
 </section>
 </template>
 

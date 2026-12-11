@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { packageManager, version } from '~~/package.json'
 import { Icon } from '#components'
-import { API_CLIENT_VERSION } from '~/utils/mx/client'
+import { API_CLIENT_VERSION } from '~/utils/mx/version'
 
 const { data: site } = useMxSite()
 const { data: theme } = useMxTheme()

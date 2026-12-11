@@ -12,4 +12,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
 	const lang = routeLangOf(to.params.lang)
 	if (!lang || !enabled.value.includes(lang))
 		return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
+	if (import.meta.client)
+		await ensureUiCatalog(uiLangOf(lang))
 })

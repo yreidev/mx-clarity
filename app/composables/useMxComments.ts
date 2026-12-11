@@ -17,11 +17,18 @@ let readerRequest: Promise<ReaderState> | undefined
  */
 export function useMxReader() {
 	const reader = useState<ReaderState | undefined>('mx-reader', () => undefined)
-	const core = useCoreClient()
+	const core = useLazyCoreClient()
 	function refresh(): Promise<ReaderState> {
 		if (import.meta.server)
 			return Promise.resolve(SIGNED_OUT)
-		readerRequest ??= loadReaderState(core)
+		readerRequest ??= Promise.all([core(), import('~/utils/mx/reader')])
+			.then(async ([client, { loadAuthProviders, loadReaderSession }]) => {
+				const [session, providers] = await Promise.all([
+					loadReaderSession(client, id => id).catch(() => null),
+					loadAuthProviders(client).catch(() => []),
+				])
+				return { reader: session, providers }
+			})
 			.catch(() => SIGNED_OUT)
 			.then((state) => {
 				reader.value = state

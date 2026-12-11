@@ -8,13 +8,17 @@ import { classifyMxError } from '~/utils/mx/errors'
  * 默认带着读者的 cookie，`anonymous` 时不带。
  * 返回取客户端的函数，在事件处理、`onMounted` 这类只在浏览器里跑的地方调用；服务端渲染时调用会报错（服务端没有这个同源代理）
  */
+export function createBrowserCoreClient(baseURL: string, lang?: string, anonymous = false) {
+	return browserMxClient(baseURL || '/api/v3', $fetch as unknown as MxFetch, lang, anonymous)
+}
+
 export function useCoreClient(options: { anonymous?: boolean } = {}) {
 	const config = useRuntimeConfig()
 	const lang = useRouteLang()
 	return () => {
 		if (import.meta.server)
 			throw new Error('useCoreClient() 只在浏览器里用；服务端取数用 useServerMxClient')
-		return browserMxClient(config.public.mxBrowserApiUrl || '/api/v3', $fetch as unknown as MxFetch, lang.value, options.anonymous)
+		return createBrowserCoreClient(config.public.mxBrowserApiUrl || '/api/v3', lang.value, options.anonymous)
 	}
 }
 

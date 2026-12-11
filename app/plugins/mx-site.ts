@@ -14,8 +14,13 @@ export default defineNuxtPlugin({
 	dependsOn: ['nuxt-site-config:init'],
 	async setup() {
 		const router = useRouter()
+		const initialLang = routeLangOf(router.currentRoute.value.params.lang)
 		updateSiteConfig({ currentLocale: computed(() => pageLocaleOf(routeLangOf(router.currentRoute.value.params.lang))) })
-		const [{ data: site }] = await Promise.all([useMxSite(), useMxTheme()])
+		const [{ data: site }] = await Promise.all([
+			useMxSite(),
+			useMxTheme(),
+			import.meta.client ? ensureUiCatalog(uiLangOf(initialLang)) : Promise.resolve(),
+		])
 		if (site.value.source !== 'static')
 			updateSiteConfig({ name: site.value.title, url: site.value.webUrl, description: site.value.description })
 	},
