@@ -8,6 +8,12 @@ if (layoutSlots)
 	await layoutSlots.ready
 
 const hasAside = computed(() => !!layoutSlots?.slots.value?.aside)
+// SSR 首包即在 <html> 标记本页是否含右侧栏，避免流式解析到页面尾部的 <aside> 前桌面端主栏先按双栏全宽排版引发 CLS
+useHead({
+	htmlAttrs: {
+		'data-has-aside': () => hasAside.value ? '' : undefined,
+	},
+})
 const desktop = useMediaQuery('not (max-width: 1080px)')
 const reducedMotion = usePreferredReducedMotion()
 const retainedSlots = shallowRef(layoutSlots?.slots.value ?? null)
