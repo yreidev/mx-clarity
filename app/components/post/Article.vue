@@ -86,7 +86,10 @@ const uiLang = useUiLang()
 	position: relative;
 	border-radius: 0.8em;
 	color: var(--c-text);
-	animation: float-in var(--motion-duration) var(--motion-easing) var(--delay, 0s) backwards;
+
+	:global(:where(:root[data-spa-nav])) & {
+		animation: float-in var(--motion-duration) var(--motion-easing) var(--delay, 0s) backwards;
+	}
 
 	> article {
 		display: grid;

@@ -69,16 +69,18 @@
 	}
 }
 
-/* 正文只淡入，不移动包含锚点的坐标系，也不改变 sticky/fixed 的包含块。 */
-.article, .post-header {
-	animation: content-in var(--motion-duration) var(--motion-easing);
-}
+/* 首屏 SSR 直出不设 opacity: 0 入场隐藏；仅站内路由切换时淡入。正文不移动包含锚点的坐标系，也不改变 sticky/fixed 的包含块。 */
+:where(:root[data-spa-nav]) {
+	.article, .post-header {
+		animation: content-in var(--motion-duration) var(--motion-easing);
+	}
 
-#blog-aside > .blog-widget {
-	animation: widget-in var(--motion-duration) var(--motion-easing) backwards;
+	#blog-aside > .blog-widget {
+		animation: widget-in var(--motion-duration) var(--motion-easing) backwards;
 
-	/* 不支持 sibling-index() 时沿用无延迟的基础动画。 */
-	animation-delay: calc((sibling-index() - 1) * var(--motion-delay));
+		/* 不支持 sibling-index() 时沿用无延迟的基础动画。 */
+		animation-delay: calc((sibling-index() - 1) * var(--motion-delay));
+	}
 }
 
 #blog-aside.aside-enter-active > .blog-widget {

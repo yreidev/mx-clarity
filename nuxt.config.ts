@@ -22,7 +22,6 @@ export default defineNuxtConfig({
 				// 外部字体源预连接；katex.min.css 改由 MxRenderer 在正文含公式时按需注入
 				{ rel: 'preconnect', href: 'https://s4.zstatic.net', crossorigin: '' },
 				{ rel: 'preconnect', href: 'https://fonts.googleapis.cn' },
-				{ rel: 'preconnect', href: 'https://fonts.gstatic.cn', crossorigin: '' },
 				{ rel: 'preconnect', href: 'https://fonts.bytedance.com' },
 				// 外部字体样式表以 media="print" 非阻塞加载，加载完切回 all（onload 哈希已在 server/utils/csp.ts 放行）
 				// "InterVariable"（不再重复加载静态 inter.css）
@@ -84,7 +83,14 @@ export default defineNuxtConfig({
 		typescriptPlugin: true,
 	},
 
+	features: {
+		// 首屏渲染到的组件样式直接内联进 SSR HTML，省去十余个零碎 .css 文件的跨网阻塞往返
+		inlineStyles: true,
+	},
+
 	nitro: {
+		// 构建期预生成静态资源的 gzip 与 brotli 压缩副本，反代或直连 Nitro 均可零 CPU 开销直出压缩包
+		compressPublicAssets: true,
 		// 浏览器直连 core：页面上的请求发到同源的 /api/v3 与 /ws/。生产由反向代理交给 core，这里只管 nuxt dev
 		devProxy: {
 			'/api/v3': {
@@ -238,6 +244,11 @@ export default defineNuxtConfig({
 	},
 
 	hooks: {
+		// 关掉构建清单里对懒加载弹窗/富文本分块的首屏自动 <link rel="prefetch">，按交互或滚动实际触发时再拉取，避免占用首屏带宽与主线程
+		'build:manifest': (manifest) => {
+			for (const item of Object.values(manifest))
+				item.prefetch = false
+		},
 		/**
 		 * 多语言的前缀版：每个页面（草稿预览除外）各复制一条 `/:lang(en|ja|…)/...` 的路由（name 前加 `lang-`），现有地址不变。
 		 * 前缀版的界面是英文，能翻译的内容取 AI 译文，不能翻译的（说说、友链……）照旧是原文。

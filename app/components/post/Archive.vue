@@ -53,7 +53,10 @@ const t = useT()
 	column-gap: 0.5em;
 	min-width: 0;
 	margin: var(--archive-item-gap, 0.2em) 0;
-	animation: float-in 0.2s var(--delay) backwards;
+
+	:global(:where(:root[data-spa-nav])) & {
+		animation: float-in 0.2s var(--delay) backwards;
+	}
 
 	@media (max-width: 768px) {
 		font-size: 0.9em;

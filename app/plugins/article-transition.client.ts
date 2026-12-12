@@ -2,13 +2,21 @@ import { once } from 'es-toolkit/function'
 
 /** 卡片与文章页头使用共享快照；栏目切换保留布局和 widget 的原生动画。 */
 export default defineNuxtPlugin((nuxtApp) => {
+	const router = useRouter()
+	const root = document.documentElement
+	// 首屏 SSR 直出保持不透明即时绘制，避免 opacity: 0 入场延迟拖慢 LCP 与 Speed Index；
+	// 水合后的站内路由切换再挂上 data-spa-nav 启用栏目入场动画
+	const unhookSpaNav = router.beforeEach(() => {
+		if (!nuxtApp.isHydrating)
+			root.dataset.spaNav = ''
+	})
+	nuxtApp.vueApp.onUnmount(unhookSpaNav)
+
 	if (!document.startViewTransition)
 		return
 
-	const router = useRouter()
 	const reducedMotion = usePreferredReducedMotion()
 	const { emit } = useEventBus<'capture' | 'finish'>('page-transition')
-	const root = document.documentElement
 	const positions = new Map<number, { left: number, top: number }>()
 	let position = window.history.state?.position as number
 	let uaTransition = false
