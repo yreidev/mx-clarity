@@ -42,7 +42,7 @@ const editedTip = computed(() => editedAt.value ? t('comment.edited', { time: to
 
 const mine = computed(() => Boolean(props.comment.authorTag && props.comment.authorTag === reader.value.reader?.tag))
 // 挂载后每分钟看一次还能不能改；服务端渲染不出这个按钮（评论区只在浏览器里加载）
-const now = useNow({ interval: 60_000 })
+const now = useNow({ scheduler: update => useIntervalFn(update, 60_000) })
 const canEdit = computed(() => viewerIsOwner.value || (mine.value && props.comment.source !== undefined && isEditableAt(props.comment.date, now.value.getTime())))
 
 /** 划词评论的「引用」、段落评论的「评论了某段」：跳回正文里的那一段，闪一下 */

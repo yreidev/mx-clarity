@@ -1,5 +1,6 @@
 import { isPathFile } from 'site-config-stack/urls'
 import { msg } from './i18n'
+import { domainIcons, mainDomainIcons } from './icon'
 
 const domainTip: Record<string, string> = {
 	'github.io': msg('friends.githubPagesDomain'),
@@ -75,6 +76,14 @@ export function getMainDomain(url: string, useIcann?: boolean) {
 	if (ICANN_SECOND_LEVEL.has(lastTwo) || (!useIcann && PRIVATE_SUFFIXES.has(lastTwo)))
 		return parts.slice(-3).join('.')
 	return lastTwo
+}
+
+export function getDomainIcon(url: string) {
+	const domain = getDomain(url)
+	const mainDomain = getMainDomain(url, true)
+	if (domain in domainIcons)
+		return domainIcons[domain]
+	return mainDomainIcons[mainDomain]
 }
 
 export function getDomainType(mainDomain: string) {

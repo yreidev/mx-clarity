@@ -53,7 +53,7 @@ function handle(request: CoreRequest): CoreReply | undefined {
 		}
 		else {
 			list.data.data.unshift(wire({ id: OWN_ID, ref_id: POST_ID, author: '读者甲', text: '我自己的评论', reader_id: READER_ID, created_at: createdAt }))
-			list.data.data.push(wire({ id: OTHER_READER_ID, ref_id: POST_ID, author: '读者乙', text: '另一位读者的评论', reader_id: 'reader-id-b' }))
+			list.data.data.push(wire({ id: OTHER_READER_ID, ref_id: POST_ID, author: '读者乙', text: '另一位读者的评论 [查看文档](https://example.com/guide%2Fintro?q=a%26b)', reader_id: 'reader-id-b' }))
 		}
 		return reply(list)
 	}
@@ -152,6 +152,18 @@ describe.skipIf(!chrome)('浏览器里的评论区', () => {
 		await missing.page.getByText('要找的评论不存在，或者还没有公开').waitFor()
 		await missing.page.close()
 		expect([...errors, ...far.errors, ...missing.errors]).toEqual([])
+	})
+
+	it('评论外链首次确认时保留路径和查询参数里的编码', async () => {
+		const { page, errors } = await open(`${POST_PATH}#comments`)
+		await page.locator('#comments').scrollIntoViewIfNeeded()
+		const link = page.locator(`#comment-${OTHER_READER_ID}`).getByRole('link', { name: '查看文档' })
+		await link.click()
+		const input = page.locator('.popover-confirm .input')
+		await input.waitFor()
+		expect(await input.textContent()).toBe('https://example.com/guide%2Fintro?q=a%26b')
+		expect(errors).toEqual([])
+		await page.close()
 	})
 
 	it('排序切换：点「最新」重新加载，请求带 sort=newest', async () => {

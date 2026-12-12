@@ -12,11 +12,11 @@ catalogs:
     '@bikariya/shiki': ^0.0.8
     '@nuxtjs/mdc': ^0.23.1
     github-slugger: ^2.0.0
-    '@nuxtjs/seo': ^5.3.14
+    '@nuxtjs/seo': ^5.3.16
     '@shikijs/colorized-brackets': ^4.4.3
     '@shikijs/transformers': ^4.4.3
     '@types/mdast': ^4.0.4
-    abcjs: ^6.7.0
+    abcjs: ^6.7.1
     katex: ^0.16.47
     mdast-util-from-markdown: ^2.0.3
     mdast-util-gfm: ^3.1.0
@@ -29,18 +29,18 @@ catalogs:
     shiki: ^4.4.3
   framework:
     ci-info: ^4.4.0
+    lightningcss: ^1.33.0
     nuxt: ^4.5.2
     pinia: ^4.0.3
-    postcss-nesting: ^14.0.1
-    typescript: ^6.0.3
-    vue: ^3.5.42
+    typescript: 6.0.3
+    vue: ^3.5.43
     vue-router: ^5.3.1
   quality:
     '@antfu/eslint-config': ^9.5.1
     '@nuxt/hints': ^1.1.4
     '@types/ws': ^8.18.1
     '@zinkawaii/eslint-config-css': ^0.5.4
-    eslint: ^10.10.0
+    eslint: ^10.11.0
     playwright-core: ^1.63.0
     vitest: ^5.0.1
     vue-tsc: ^3.3.11
@@ -52,8 +52,8 @@ catalogs:
     '@iconify-json/catppuccin': ^1.2.17
     '@iconify-json/line-md': ^1.2.16
     '@iconify-json/ri': ^1.2.10
-    '@iconify-json/simple-icons': ^1.2.94
-    '@iconify-json/tabler': ^1.2.38
+    '@iconify-json/simple-icons': ^1.2.98
+    '@iconify-json/tabler': ^1.2.41
     '@nuxt/icon': ^2.5.1
     '@nuxt/image': ^2.1.0
     '@nuxtjs/color-mode': ^4.0.1
@@ -62,18 +62,18 @@ catalogs:
     embla-carousel-wheel-gestures: ^8.1.0
     maplibre-gl: ^6.11.2
     thumbhash: ^0.1.1
-    vue-tippy: ^6.7.1
+    vue-tippy: ^6.8.0
   util:
     '@pinia/nuxt': ^1.0.2
-    '@vueuse/core': ^14.4.0
-    '@vueuse/nuxt': ^14.4.0
-    '@vueuse/router': ^14.4.0
+    '@vueuse/core': ^15.0.0
+    '@vueuse/nuxt': ^15.0.0
+    '@vueuse/router': ^15.0.0
     es-toolkit: ^1.52.0
     lru-cache: ^11.5.2
     parse-domain: ^8.4.0
     rimraf: ^6.1.3
     site-config-stack: ^4.2.3
-    temporal-polyfill: ^1.0.4
+    temporal-polyfill: ^1.0.5
 
 engineStrict: true
 

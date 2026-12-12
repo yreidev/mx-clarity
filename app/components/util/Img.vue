@@ -64,7 +64,11 @@ const resolvedSizes = computed(() => {
 	:decoding
 	:fetchpriority
 	:preload
-	:style="{ filter }"
+	:style="{
+		filter,
+		maxWidth: width && height ? `min(100%, ${ensurePx(width)})` : undefined,
+		maxHeight: ensurePx(height),
+	}"
 	:referrerpolicy="mirror ? 'no-referrer' : undefined"
 />
 </template>

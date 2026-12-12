@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getDomainIcon } from '../../shared/utils/icon'
-import { getDomain, getDomainType, getMainDomain, normalizeContentPath } from '../../shared/utils/link'
+import { getDomain, getDomainIcon, getDomainType, getMainDomain, normalizeContentPath } from '../../shared/utils/link'
 
 describe('域名提取与主域归一化', () => {
 	it('getDomain 从带或不带协议的网址提取小写主机名', () => {

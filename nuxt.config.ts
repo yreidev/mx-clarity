@@ -3,7 +3,9 @@ import { arch, env, version as nodeVersion, platform } from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { name as ciName } from 'ci-info'
 import { pascalCase } from 'es-toolkit/string'
+import { Features } from 'lightningcss'
 import { Temporal } from 'temporal-polyfill'
+import solarIcons from './app/assets/icons/solar.json'
 import blogConfig from './blog.config'
 import packageJson from './package.json'
 import { katexBase } from './shared/utils/katex'
@@ -173,14 +175,13 @@ export default defineNuxtConfig({
 	/** 在生产环境启用 sourcemap */
 	// sourcemap: true,
 
-	// 样式写标准 CSS 嵌套，由 postcss-nesting 转换（上游 blog-v3 3.8.0 起不再用 Sass）
-	postcss: {
-		plugins: {
-			'postcss-nesting': {},
-		},
-	},
-
 	vite: {
+		css: {
+			transformer: 'lightningcss',
+			lightningcss: {
+				include: Features.Nesting,
+			},
+		},
 		build: {
 			// 超过 500 kB 的都是按需加载的单个第三方模块，没法再拆：maplibre-gl（约 1 MB）、shiki 的大语法（C++、Emacs Lisp）
 			// 与 oniguruma 引擎、mermaid、abcjs。首屏入口不含它们，阈值按其中最大的定
@@ -201,7 +202,7 @@ export default defineNuxtConfig({
 		},
 		optimizeDeps: {
 			// @keep-sorted
-			include: ['@shikijs/colorized-brackets', '@shikijs/transformers', '@unhead/schema-org/vue', '@vue/devtools-core', '@vue/devtools-kit', 'embla-carousel-autoplay', 'embla-carousel-vue', 'embla-carousel-wheel-gestures', 'es-toolkit/array', 'es-toolkit/math', 'es-toolkit/object', 'es-toolkit/promise', 'es-toolkit/string', 'plain-shiki', 'shiki/themes/catppuccin-latte.mjs', 'shiki/themes/one-dark-pro.mjs', 'temporal-polyfill', 'vue-tippy'],
+			include: ['@shikijs/colorized-brackets', '@shikijs/transformers', '@unhead/schema-org/vue', '@vue/devtools-core', '@vue/devtools-kit', 'embla-carousel-autoplay', 'embla-carousel-vue', 'embla-carousel-wheel-gestures', 'es-toolkit/array', 'es-toolkit/function', 'es-toolkit/math', 'es-toolkit/object', 'es-toolkit/promise', 'es-toolkit/string', 'plain-shiki', 'shiki/themes/catppuccin-latte.mjs', 'shiki/themes/one-dark-pro.mjs', 'temporal-polyfill', 'vue-tippy'],
 		},
 		server: {
 			allowedHosts: true,
@@ -281,11 +282,12 @@ ${packageJson.homepage}
 
 	icon: {
 		customCollections: [
-			{ prefix: 'zi', dir: './app/assets/icons' },
+			solarIcons,
 		],
 		clientBundle: {
+			includeCustomCollections: true,
 			scan: {
-				globInclude: ['**\/*.{vue,jsx,tsx,ts,md,mdc,mdx}'],
+				globInclude: ['app/**/*.{vue,jsx,tsx,ts}', 'shared/**/*.ts', 'blog.config.ts'],
 			},
 		},
 		// 包里没有的图标（站长在主题配置里填的）由服务端去 iconify 取；浏览器不直连 api.iconify.design，不把读者 IP 交出去
