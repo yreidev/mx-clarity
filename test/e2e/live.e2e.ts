@@ -2,7 +2,7 @@
  * 订阅、AI 精读、朗读、站长「此刻」、实时连接（新评论、阅读位置、新发布、页脚的正在阅读）、划词评论、多语言。
  * 用一篇真实形状的 Lexical 文章（夹具 post-lexical-lists，带 core 写的块 id）
  */
-import type { Browser, BrowserContext } from 'playwright-core'
+import type { Browser, BrowserContext, Page } from 'playwright-core'
 import type { CoreReply, CoreRequest, FakeCore } from './fake-core'
 import type { ThemeServer } from './harness'
 import { readFileSync } from 'node:fs'
@@ -271,6 +271,27 @@ describe('多语言', () => {
 	})
 })
 
+/** 等下划线画好，取实际文字上的点击位置。 */
+async function commentPoint(page: Page) {
+	await page.waitForFunction(() => (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS?.highlights?.has('mx-comment'), undefined, { timeout: 20_000 })
+	return page.evaluate((blockId) => {
+		const block = document.querySelector(`[data-block-id="${blockId}"]`)!
+		const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+		let text = walker.nextNode() as Text
+		while (!text.data.includes('反引号'))
+			text = walker.nextNode() as Text
+		const at = text.data.indexOf('反引号')
+		const range = document.createRange()
+		range.setStart(text, at)
+		range.setEnd(text, at + 3)
+		// 站点开着平滑滚动：要立即滚到位，否则下面量到的是滚动前的坐标，点下去落空（排版高度随字体变，CI 上要滚一大段）
+		block.scrollIntoView({ block: 'center', behavior: 'instant' })
+		// 划线文字可能跨行，整个范围的外接矩形中心会落在两行之间。
+		const rect = range.getClientRects()[0]!
+		return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+	}, BLOCK)
+}
+
 const chrome = chromePath()
 
 describe.skipIf(!chrome)('浏览器', () => {
@@ -413,23 +434,7 @@ describe.skipIf(!chrome)('浏览器', () => {
 	it('鼠标停在正文的下划线上：手形光标，弹出这一段评论的预览；点下去打开这一段的讨论（预览收起）；段落边栏打开段落的讨论', async () => {
 		const page = await context.newPage()
 		await page.goto(`${theme.url}${PATH}`, { waitUntil: 'networkidle' })
-		// 等下划线画好：找到「反引号」在页面上的位置点一下
-		await page.waitForFunction(() => (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS?.highlights?.has('mx-comment'), undefined, { timeout: 20_000 })
-		const point = await page.evaluate(async (blockId) => {
-			const block = document.querySelector(`[data-block-id="${blockId}"]`)!
-			const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
-			let text = walker.nextNode() as Text
-			while (!text.data.includes('反引号'))
-				text = walker.nextNode() as Text
-			const at = text.data.indexOf('反引号')
-			const range = document.createRange()
-			range.setStart(text, at)
-			range.setEnd(text, at + 3)
-			// 站点开着平滑滚动：要立即滚到位，否则下面量到的是滚动前的坐标，点下去落空（排版高度随字体变，CI 上要滚一大段）
-			block.scrollIntoView({ block: 'center', behavior: 'instant' })
-			const rect = range.getBoundingClientRect()
-			return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-		}, BLOCK)
+		const point = await commentPoint(page)
 		await page.mouse.move(point.x - 1, point.y)
 		await page.mouse.move(point.x, point.y)
 		const preview = page.getByRole('tooltip')
@@ -454,23 +459,7 @@ describe.skipIf(!chrome)('浏览器', () => {
 		await phone.route('**/*', route => route.request().url().startsWith(theme.url) ? route.continue() : route.abort())
 		const page = await phone.newPage()
 		await page.goto(`${theme.url}${PATH}`, { waitUntil: 'networkidle' })
-		// 先等划词的下划线画出来再点：没画出来时点下去什么也不会发生，只会在后面等抽屉时超时，看不出原因
-		await page.waitForFunction(() => (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS?.highlights?.has('mx-comment'), undefined, { timeout: 20_000 })
-		const point = await page.evaluate(async (blockId) => {
-			const block = document.querySelector(`[data-block-id="${blockId}"]`)!
-			const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
-			let text = walker.nextNode() as Text
-			while (!text.data.includes('反引号'))
-				text = walker.nextNode() as Text
-			const at = text.data.indexOf('反引号')
-			const range = document.createRange()
-			range.setStart(text, at)
-			range.setEnd(text, at + 3)
-			// 站点开着平滑滚动：要立即滚到位，否则下面量到的是滚动前的坐标，点下去落空（排版高度随字体变，CI 上要滚一大段）
-			block.scrollIntoView({ block: 'center', behavior: 'instant' })
-			const rect = range.getBoundingClientRect()
-			return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-		}, BLOCK)
+		const point = await commentPoint(page)
 		await page.touchscreen.tap(point.x, point.y)
 		const panel = page.getByRole('dialog', { name: '这一段的讨论' })
 		await panel.getByText('说得对').waitFor()
