@@ -70,8 +70,9 @@ const paywallTip = computed(() => props.paywall?.reason === 'free-window'
 		:filter="coverFilter"
 		loading="eager"
 		fetchpriority="high"
+		:preload="{ fetchPriority: 'high' }"
 		decoding="async"
-		sizes="(max-width: 768px) 100vw, 800px"
+		sizes="412:100vw 769:800px"
 	/>
 	<div class="post-nav">
 		<div class="operations">

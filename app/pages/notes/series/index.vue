@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const t = useT()
 const { data: site } = await useMxSite()
+const { mxSrc, mxFormat } = useMxImage()
 useSeoMeta({ title: () => t('note.series'), description: () => t('note.diarySeries', { site: site.value.title }) })
 
 const { data: topics, error, refresh } = await useMxTopics()
@@ -19,7 +20,17 @@ const { data: topics, error, refresh } = await useMxTopics()
 		{{ t('note.noSeriesYet') }}
 	</p>
 	<UtilLink v-for="topic in topics" v-else :key="topic.slug" :to="topic.path" class="topic-card card upraise">
-		<img v-if="topic.icon" :src="topic.icon" :alt="topic.name" class="topic-icon">
+		<NuxtImg
+			v-if="topic.icon"
+			:src="mxSrc(topic.icon)"
+			:format="mxFormat(topic.icon)"
+			width="40"
+			height="40"
+			:alt="topic.name"
+			loading="lazy"
+			decoding="async"
+			class="topic-icon"
+		/>
 		<Icon v-else name="tabler:book-2" class="topic-icon" />
 		<div>
 			<h2 class="text-story">

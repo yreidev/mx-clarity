@@ -3,6 +3,7 @@ import type { RecentActivity } from '~/types/home'
 
 /** 首页侧栏「最近动态」：最近的碎碎念与评论。只在浏览器里取；被评论的内容都是公开的（服务端比对过） */
 const { data } = useLazyFetch<RecentActivity>('/api/mx/activity', { key: 'mx-activity', server: false })
+const { mxSrc, mxFormat } = useMxImage()
 const t = useT()
 const uiLang = useUiLang()
 </script>
@@ -28,7 +29,18 @@ const uiLang = useUiLang()
 		<h3><Icon name="tabler:message-dots" /> {{ t('site.latestComments') }}</h3>
 		<ol class="activity-list">
 			<li v-for="(item, index) in data.comments" :key="index" class="activity-comment">
-				<img v-if="item.avatar" :src="item.avatar" alt="" loading="lazy" referrerpolicy="no-referrer" class="activity-avatar">
+				<NuxtImg
+					v-if="item.avatar"
+					:src="mxSrc(item.avatar)"
+					:format="mxFormat(item.avatar)"
+					width="24"
+					height="24"
+					alt=""
+					loading="lazy"
+					decoding="async"
+					referrerpolicy="no-referrer"
+					class="activity-avatar"
+				/>
 				<Icon v-else name="tabler:user-circle" class="activity-avatar" />
 				<div class="activity-main">
 					<p class="activity-meta">

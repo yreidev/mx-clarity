@@ -4,6 +4,7 @@
  */
 const t = useT()
 const { data: site } = useMxSite()
+const { mxSrc, mxFormat } = useMxImage()
 useSeoMeta({
 	title: () => t('common.projects'),
 	description: () => t('projects.projectsBy', { site: site.value.title }),
@@ -35,17 +36,18 @@ const LINKS = computed(() => [
 	<menu class="project-list">
 		<li v-for="project in projects" :key="project.id" class="project-card card">
 			<div class="project-head">
-				<img
+				<NuxtImg
 					v-if="project.avatar"
 					class="project-avatar"
-					:src="project.avatar"
+					:src="mxSrc(project.avatar)"
+					:format="mxFormat(project.avatar)"
 					:alt="project.name"
 					width="40"
 					height="40"
 					loading="lazy"
 					decoding="async"
 					referrerpolicy="no-referrer"
-				>
+				/>
 				<Icon v-else class="project-avatar" name="tabler:package" />
 				<h2 class="project-name text-creative">
 					{{ project.name }}

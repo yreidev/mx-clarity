@@ -10,7 +10,7 @@ defineProps<{
 
 <template>
 <UtilLink :to="link" class="link-banner card" :data-transition-key="link" :title="joinWith([title, description, link])">
-	<UtilImg v-if="banner" class="link-banner-bg" :src="banner" :mirror />
+	<UtilImg v-if="banner" class="link-banner-bg" :src="banner" :mirror sizes="412:100vw 529:528px" loading="lazy" decoding="async" />
 	<div class="link-banner-header" />
 	<div class="link-banner-info">
 		<div class="link-banner-title">

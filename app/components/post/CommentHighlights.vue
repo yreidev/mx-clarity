@@ -20,6 +20,7 @@ const anchored = useAnchoredComments()
 const panel = useAnchorPanel()
 const hovered = useHoveredAnchor()
 const painted = shallowRef<{ range: Range, draft: CommentAnchorDraft, items: CommentHighlight[] }[]>([])
+const { mxSrc, mxFormat } = useMxImage()
 const t = useT()
 
 function registry() {
@@ -218,7 +219,18 @@ onBeforeUnmount(() => {
 		<ul class="anchor-preview-list">
 			<li v-for="item in preview.items.slice(0, PREVIEW_SHOWN)" :key="item.id">
 				<div class="anchor-preview-head">
-					<img v-if="item.avatar" :src="item.avatar" alt="" loading="lazy" referrerpolicy="no-referrer" class="anchor-preview-avatar">
+					<NuxtImg
+						v-if="item.avatar"
+						:src="mxSrc(item.avatar)"
+						:format="mxFormat(item.avatar)"
+						width="20"
+						height="20"
+						alt=""
+						loading="lazy"
+						decoding="async"
+						referrerpolicy="no-referrer"
+						class="anchor-preview-avatar"
+					/>
 					<Icon v-else name="tabler:user-circle" class="anchor-preview-avatar" />
 					<b class="anchor-preview-name">{{ item.author }}</b>
 					<UtilDate v-if="item.date" :date="item.date" relative class="anchor-preview-time" />

@@ -21,6 +21,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useT()
+const { mxSrc, mxFormat } = useMxImage()
 const api = useCommentApi()
 const { refId, reader, allowGuest, refreshReader } = useCommentContext()
 // 划词评论：正文里点了「评论这段」的那段，只给主评论框；讨论弹层里的框固定带它自己的锚点
@@ -144,13 +145,18 @@ async function logout() {
 	</div>
 
 	<div v-if="me" class="comment-form-identity">
-		<img
+		<NuxtImg
 			v-if="me.avatar"
 			class="comment-form-avatar"
-			:src="me.avatar"
+			:src="mxSrc(me.avatar)"
+			:format="mxFormat(me.avatar)"
+			width="28"
+			height="28"
 			alt=""
+			loading="lazy"
+			decoding="async"
 			referrerpolicy="no-referrer"
-		>
+		/>
 		<span>{{ identityParts[0] }}<b>{{ me.name }}</b>{{ identityParts[1] }}</span>
 		<span v-if="me.isOwner" class="comment-form-badge">{{ t('common.owner') }}</span>
 		<button type="button" class="comment-form-link" @click="logout">
@@ -319,6 +325,7 @@ async function logout() {
 	width: 1.8em;
 	height: 1.8em;
 	border-radius: 50%;
+	object-fit: cover;
 }
 
 .comment-form-badge {

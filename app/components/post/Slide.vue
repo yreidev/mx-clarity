@@ -7,10 +7,9 @@ import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures'
 defineProps<{ list: ArticleProps[] }>()
 
 const t = useT()
-const { data: site } = useMxSite()
+const { mxSrc, mxFormat } = useMxImage()
 const appConfig = useAppConfig()
 const compConf = computed(() => appConfig.component.slide)
-const slideCoverOf = (src?: string) => mxObjectImageOf(src, site.value)
 
 // @keep-sorted
 const [carouselEl, carouselApi] = emblaCarouselVue({
@@ -52,14 +51,15 @@ useEventListener(carouselEl, 'wheel', (e) => {
 			>
 				<NuxtImg
 					class="cover"
-					:src="slideCoverOf(article.image)"
-					:format="isMxObjectImageSrc(slideCoverOf(article.image)) ? 'webp' : undefined"
+					:src="mxSrc(article.image)"
+					:format="mxFormat(article.image)"
 					:alt="compConf.showTitle ? '' : article.title"
 					width="320"
 					height="180"
-					sizes="(max-width: 768px) 80vw, 320px"
+					sizes="320px"
 					:loading="index === 0 ? 'eager' : 'lazy'"
 					:fetchpriority="index === 0 ? 'high' : undefined"
+					:preload="index === 0 ? { fetchPriority: 'high' } : false"
 					decoding="async"
 				/>
 

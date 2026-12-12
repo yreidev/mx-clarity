@@ -41,7 +41,7 @@ const { open } = modalStore.use(
 		class="image"
 		:style="[{ cursor: zoom && 'zoom-in' }, placeholder.style.value]"
 		:alt="caption || alt"
-		:src :width :height :mirror :filter :densities :sizes :loading :decoding :fetchpriority
+		:src :width :height :mirror :filter :densities :sizes :loading :decoding :fetchpriority :preload
 		@click="zoom && open()"
 		@load="placeholder.onLoad"
 	/>

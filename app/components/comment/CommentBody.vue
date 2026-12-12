@@ -10,8 +10,18 @@ const props = defineProps<{
 	body: CommentBlock[]
 }>()
 
+const $img = useImage()
+const { mxSrc } = useMxImage()
+
 // 服务端已过白名单，这里再挡一次，万一上游改了也不会渲染出危险链接
 const SAFE_URL = /^https?:\/\//i
+
+function commentImageSrcOf(raw: string) {
+	const resolved = mxSrc(raw)
+	if (resolved && isMxObjectImageSrc(resolved))
+		return $img(resolved, { width: 768, format: 'webp' })
+	return /^https:\/\//i.test(raw) ? raw : undefined
+}
 
 function inline(node: CommentInline): VNodeChild {
 	switch (node.type) {
@@ -29,11 +39,13 @@ function inline(node: CommentInline): VNodeChild {
 			return SAFE_URL.test(node.href)
 				? h('a', { href: node.href, target: '_blank', rel: 'noopener noreferrer nofollow ugc' }, node.children.map(inline))
 				: h('span', node.children.map(inline))
-		// 只有站点自己存储的图片会走到这里（服务端按地址前缀挑过）
-		case 'image':
-			return /^https:\/\//i.test(node.src)
-				? h('img', { class: 'comment-image', src: node.src, alt: node.alt, loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' })
+		// 只有站点自己存储的图片会走到这里（服务端按地址前缀挑过）；同站 core 位图经 IPX 限宽 768px 并转为 WebP
+		case 'image': {
+			const src = commentImageSrcOf(node.src)
+			return src
+				? h('img', { class: 'comment-image', src, alt: node.alt, loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' })
 				: node.alt
+		}
 	}
 }
 

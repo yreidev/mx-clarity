@@ -12,6 +12,7 @@ export interface UtilImgProps {
 	loading?: 'lazy' | 'eager'
 	decoding?: 'async' | 'sync' | 'auto'
 	fetchpriority?: 'high' | 'low' | 'auto'
+	preload?: boolean | { fetchPriority: 'auto' | 'high' | 'low' }
 	mirror?: ImgService
 	filter?: string
 }
@@ -20,22 +21,49 @@ const props = withDefaults(defineProps<UtilImgProps>(), {
 	alt: '',
 })
 
+const { mxSrc } = useMxImage()
+
 const src = computed(() => {
-	if (props.src.startsWith('/') && !props.src.startsWith('//')) {
-		const _base = withLeadingSlash(withTrailingSlash(useRuntimeConfig().app.baseURL))
-		if (_base !== '/' && !props.src.startsWith(_base))
-			return joinURL(_base, props.src)
-	}
 	if (props.mirror)
 		return getImgUrl(props.src, props.mirror)
-	return props.src
+	const mapped = mxSrc(props.src) ?? props.src
+	if (mapped.startsWith('/') && !mapped.startsWith('//') && !isMxObjectImageSrc(mapped)) {
+		const _base = withLeadingSlash(withTrailingSlash(useRuntimeConfig().app.baseURL))
+		if (_base !== '/' && !mapped.startsWith(_base))
+			return joinURL(_base, mapped)
+	}
+	return mapped
+})
+
+const isMxObj = computed(() => !props.mirror && isMxObjectImageSrc(src.value))
+const format = computed(() => isMxObj.value ? 'webp' : undefined)
+const isExternalRaw = computed(() => !isMxObj.value && /^https?:\/\//i.test(src.value))
+const resolvedSizes = computed(() => {
+	if (isExternalRaw.value)
+		return undefined
+	if (props.sizes || !isMxObj.value)
+		return props.sizes
+	const w = Number(props.width)
+	if (Number.isFinite(w) && w > 0 && w < 768)
+		return `${Math.round(w)}px`
+	return '412:100vw 769:768px'
 })
 </script>
 
 <template>
 <component
 	:is="ImageComponent"
-	:src :alt :width :height :densities :sizes :loading :decoding :fetchpriority
+	:src
+	:format
+	:alt
+	:width
+	:height
+	:densities
+	:sizes="resolvedSizes"
+	:loading
+	:decoding
+	:fetchpriority
+	:preload
 	:style="{ filter }"
 	:referrerpolicy="mirror ? 'no-referrer' : undefined"
 />

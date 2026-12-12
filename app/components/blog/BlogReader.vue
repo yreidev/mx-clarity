@@ -8,6 +8,7 @@ const t = useT()
 const { reader, refresh } = useMxReader()
 const { data: theme } = useMxTheme()
 const { data: site } = useMxSite()
+const { mxSrc, mxFormat } = useMxImage()
 onMounted(() => {
 	if (!reader.value)
 		refresh()
@@ -18,7 +19,18 @@ const consoleUrl = computed(() => (me.value?.isOwner ? adminHomeUrlOf({ adminUrl
 
 <template>
 <UtilLink v-if="me" to="/membership" class="blog-reader" :title="t('site.membershipStatusSign', { name: me.name })">
-	<img v-if="me.avatar" class="blog-reader-avatar" :src="me.avatar" alt="" width="24" height="24" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+	<NuxtImg
+		v-if="me.avatar"
+		class="blog-reader-avatar"
+		:src="mxSrc(me.avatar)"
+		:format="mxFormat(me.avatar)"
+		alt=""
+		width="24"
+		height="24"
+		loading="lazy"
+		decoding="async"
+		referrerpolicy="no-referrer"
+	/>
 	<Icon v-else name="tabler:user-circle" class="blog-reader-avatar" />
 	<span class="blog-reader-name">{{ me.name }}</span>
 	<span v-if="me.isOwner" class="blog-reader-badge">{{ t('common.owner') }}</span>

@@ -3,9 +3,9 @@ import type { ArticleProps } from '~/types/article'
 
 const props = defineProps<{ to?: string, useUpdated?: boolean, priority?: boolean } & ArticleProps>()
 
-const { data: site } = useMxSite()
-const coverSrc = computed(() => mxObjectImageOf(props.image, site.value))
-const coverFormat = computed(() => isMxObjectImageSrc(coverSrc.value) ? 'webp' : undefined)
+const { mxSrc, mxFormat } = useMxImage()
+const coverSrc = computed(() => mxSrc(props.image))
+const coverFormat = computed(() => mxFormat(props.image))
 const showAllDate = isTimeDiffSignificant(props.date, props.updated)
 const t = useT()
 const uiLang = useUiLang()
@@ -22,9 +22,10 @@ const uiLang = useUiLang()
 			:alt="title"
 			width="320"
 			height="180"
-			sizes="(max-width: 528px) 100vw, 320px"
+			sizes="320px"
 			:loading="priority ? 'eager' : 'lazy'"
 			:fetchpriority="priority ? 'high' : undefined"
+			:preload="priority ? { fetchPriority: 'high' } : false"
 			decoding="async"
 		/>
 		<article>

@@ -22,6 +22,7 @@ defineEmits<{
 
 const t = useT()
 const uiLang = useUiLang()
+const { mxSrc, mxFormat } = useMxImage()
 const api = useCommentApi()
 const locale = useUiLocale()
 const { reader, highlighted, refreshReader, reload } = useCommentContext()
@@ -179,14 +180,18 @@ async function report() {
 
 <template>
 <article :id="`comment-${comment.id}`" class="comment-item" :class="{ 'highlighted': highlighted === comment.id, 'anchor-hovered': anchorHovered }">
-	<img
+	<NuxtImg
 		v-if="comment.avatar"
 		class="comment-avatar"
-		:src="comment.avatar"
+		:src="mxSrc(comment.avatar)"
+		:format="mxFormat(comment.avatar)"
+		width="40"
+		height="40"
 		alt=""
 		loading="lazy"
+		decoding="async"
 		referrerpolicy="no-referrer"
-	>
+	/>
 	<div v-else class="comment-avatar placeholder">
 		<Icon name="tabler:user" />
 	</div>

@@ -8,6 +8,7 @@ const props = defineProps<FeedEntry>()
 
 const t = useT()
 const locale = useUiLocale()
+const { mxSrc, mxFormat } = useMxImage()
 const appConfig = useAppConfig()
 const route = useRoute()
 const isInspect = computed(() => import.meta.dev && route.query.inspect !== undefined)
@@ -52,7 +53,17 @@ function getInspectStyle(src: string): CSSProperties {
 				<NuxtImg v-if="avatar" :src="avatar" :title="avatar" :style="getInspectStyle(avatar)" />
 			</ClientOnly>
 
-			<NuxtImg v-else-if="avatar" class="round-cobblestone" :src="avatar" :alt="author" loading="lazy" />
+			<NuxtImg
+				v-else-if="avatar"
+				class="round-cobblestone"
+				:src="mxSrc(avatar)"
+				:format="mxFormat(avatar)"
+				width="40"
+				height="40"
+				:alt="author"
+				loading="lazy"
+				decoding="async"
+			/>
 			<Icon v-else class="round-cobblestone" name="tabler:user-circle" />
 			<Icon v-if="appConfig.link.remindNoFeed && !feed" class="no-feed" name="tabler:bell-off" />
 		</div>
@@ -63,7 +74,17 @@ function getInspectStyle(src: string): CSSProperties {
 
 	<template #content>
 		<div class="site-content">
-			<NuxtImg v-if="icon" class="site-icon" :src="icon" :alt="title" loading="lazy" />
+			<NuxtImg
+				v-if="icon"
+				class="site-icon"
+				:src="mxSrc(icon)"
+				:format="mxFormat(icon)"
+				width="24"
+				height="24"
+				:alt="title"
+				loading="lazy"
+				decoding="async"
+			/>
 
 			<div class="site-info">
 				<h3 class="text-creative">
