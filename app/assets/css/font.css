@@ -1,13 +1,70 @@
 :root {
-	--font-basic: "InterVariable", /* Android/Linux */ "sans-serif", /* Firefox */ "Noto Sans SC", sans-serif;
-	--font-serif: /* Windows */ "Noto Serif SC-Local", "Noto Serif SC", serif;
-	--font-creative: "DOUYINSANSBOLD-GB", "InterVariable", sans-serif;
-	--font-stroke-free: "DOUYINSANSBOLD-GB", "Inter", /* macOS */ "Lantinghei SC", /* Windows */ "Microsoft YaHei", sans-serif;
-	--font-monospace: "JetBrains Mono", /* Android/Linux */ "monospace", /* Windows */ "Cascadia Code", /* Windows */ "Consolas", /* Apple */ "Monaco", var(--font-basic), monospace;
+	--font-basic: "InterVariable", "InterVariable Fallback", "InterVariable Fallback Roboto", /* Android/Linux */ "sans-serif", /* Firefox */ "Noto Sans SC", sans-serif;
+	--font-serif: /* Windows */ "Noto Serif SC-Local", "Noto Serif SC", "Noto Serif SC Fallback", serif;
+	--font-creative: "DOUYINSANSBOLD-GB", "DouyinSans Fallback", "DouyinSans CJK Fallback", "InterVariable", "InterVariable Fallback", sans-serif;
+	--font-stroke-free: "DOUYINSANSBOLD-GB", "DouyinSans Fallback", "DouyinSans CJK Fallback", "Inter", "InterVariable Fallback", /* macOS */ "Lantinghei SC", /* Windows */ "Microsoft YaHei", sans-serif;
+	--font-monospace: "JetBrains Mono", "JetBrains Mono Fallback", /* Android/Linux */ "monospace", /* Windows */ "Cascadia Code", /* Windows */ "Consolas", /* Apple */ "Monaco", var(--font-basic), monospace;
 
 	@media (max-resolution: 1.2dppx) {
-		--font-basic: "InterVariable", system-ui, sans-serif;
+		--font-basic: "InterVariable", "InterVariable Fallback", "InterVariable Fallback Roboto", system-ui, sans-serif;
 	}
+}
+
+/* 异步外部字体加载完成前的本地回退度量对齐，消除换字引起的折行与行高抖动（CLS） */
+@font-face {
+	font-family: "InterVariable Fallback";
+	src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Liberation Sans"), local("Arimo");
+	size-adjust: 97.8%;
+	ascent-override: 99.05%;
+	descent-override: 24.69%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "InterVariable Fallback Roboto";
+	src: local("Roboto"), local("Noto Sans"), local("Noto Sans SC"), local("Noto Sans CJK SC");
+	size-adjust: 102.53%;
+	ascent-override: 94.48%;
+	descent-override: 23.55%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "DouyinSans Fallback";
+	font-weight: 500 900;
+	src: local("Arial Bold"), local("Helvetica Bold"), local("Liberation Sans Bold"), local("Arimo Bold"), local("Arial"), local("Liberation Sans");
+	size-adjust: 93.78%;
+	ascent-override: 103.22%;
+	descent-override: 26.02%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "DouyinSans CJK Fallback";
+	font-weight: 500 900;
+	src: local("PingFang SC"), local("Lantinghei SC"), local("Microsoft YaHei"), local("Noto Sans CJK SC"), local("Noto Sans SC");
+	size-adjust: 100%;
+	ascent-override: 96.8%;
+	descent-override: 24.4%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Noto Serif SC Fallback";
+	src: local("Songti SC"), local("SimSun"), local("Noto Serif CJK SC"), local("Source Han Serif SC"), local("Liberation Serif"), local("Times New Roman");
+	size-adjust: 100%;
+	ascent-override: 115.1%;
+	descent-override: 28.6%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "JetBrains Mono Fallback";
+	src: local("JetBrains Mono"), local("Cascadia Code"), local("Consolas"), local("Menlo"), local("Monaco"), local("Liberation Mono"), local("Courier New"), local("DejaVu Sans Mono");
+	size-adjust: 100%;
+	ascent-override: 102%;
+	descent-override: 30%;
+	line-gap-override: 0%;
 }
 
 /* eslint-disable css/no-invalid-at-rules -- CSS Fonts 的 @styleset 暂未被检查器识别 */
