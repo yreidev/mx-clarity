@@ -6,7 +6,7 @@ import { parseSubscribe, subscribe, subscribeErrorOf } from '~/utils/mx/subscrib
  * 邮件订阅框：页脚的「邮件订阅」与正文后面的「订阅」各带一个。`open(type)` 只勾那一类，不给就全勾。
  * core 只在发布新文章、新日记时发信。浏览器直连 core
  */
-const core = useCoreClient()
+const core = useLazyCoreClient()
 const { data: status } = useSubscribeStatus()
 const t = useT()
 const titleId = useId()
@@ -33,7 +33,8 @@ async function submit() {
 		const request = parseSubscribe({ email: email.value.trim(), types: picked.value }, status.value?.types)
 		if (typeof request === 'string')
 			refuse(400, request)
-		await callCore(() => subscribe(core(), request.email, request.types), subscribeErrorOf)
+		const client = await core()
+		await callCore(() => subscribe(client, request.email, request.types), subscribeErrorOf)
 		message.value = { kind: 'ok', text: t('subscribe.youreSubscribedTheres') }
 		email.value = ''
 	}

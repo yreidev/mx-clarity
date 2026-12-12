@@ -20,7 +20,7 @@ function votesStore() {
 
 export function useLike(kind: 'post' | 'note', id: MaybeRefOrGetter<string>, count: MaybeRefOrGetter<number | undefined>) {
 	const t = useT()
-	const core = useCoreClient()
+	const core = useLazyCoreClient()
 	const liked = likedStore()
 	const key = computed(() => `${kind}:${toValue(id)}`)
 	const isLiked = computed(() => liked.value.includes(key.value))
@@ -37,7 +37,8 @@ export function useLike(kind: 'post' | 'note', id: MaybeRefOrGetter<string>, cou
 		pending.value = true
 		message.value = ''
 		try {
-			const { counted } = await callCore(() => likeContent(core(), kind, toValue(id)), reactionErrorOf)
+			const client = await core()
+			const { counted } = await callCore(() => likeContent(client, kind, toValue(id)), reactionErrorOf)
 			if (counted)
 				added.value++
 			liked.value = [...liked.value.filter(k => k !== key.value), key.value].slice(-MAX_REMEMBERED)
@@ -55,7 +56,7 @@ export function useLike(kind: 'post' | 'note', id: MaybeRefOrGetter<string>, cou
 
 export function useThinkingVote(id: MaybeRefOrGetter<string>, initial: { up: MaybeRefOrGetter<number>, down: MaybeRefOrGetter<number> }) {
 	const t = useT()
-	const core = useCoreClient()
+	const core = useLazyCoreClient()
 	const votes = votesStore()
 	const mine = computed(() => votes.value[toValue(id)])
 	/**
@@ -74,7 +75,8 @@ export function useThinkingVote(id: MaybeRefOrGetter<string>, initial: { up: May
 		pending.value = true
 		message.value = ''
 		try {
-			const result = await callCore(() => voteThinking(core(), toValue(id), attitude), reactionErrorOf)
+			const client = await core()
+			const result = await callCore(() => voteThinking(client, toValue(id), attitude), reactionErrorOf)
 			counts.value = { up: result.up, down: result.down }
 			const next = { ...votes.value }
 			if (result.attitude)

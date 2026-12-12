@@ -43,12 +43,14 @@ const payment = usePaymentReturn({ locked: () => Boolean(paywall.value?.locked),
 
 // 限时公开期间：在浏览器里查一次本人是不是会员、买没买过这篇，头部标记据此说明到期后还能不能读
 const access = ref<import('~/types/membership').ArticleAccess>()
-const core = useCoreClient()
+const core = useLazyCoreClient()
 onMounted(() => {
 	watch(() => (paywall.value?.reason === 'free-window' ? postId.value : undefined), async (id) => {
 		access.value = undefined
-		if (id)
-			access.value = await fetchArticleAccess(core, id).catch(() => undefined)
+		if (id) {
+			const client = await core()
+			access.value = await fetchArticleAccess(() => client, id).catch(() => undefined)
+		}
 	}, { immediate: true })
 })
 

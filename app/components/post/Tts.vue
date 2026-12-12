@@ -45,13 +45,14 @@ const showMini = computed(() => active.value && !barVisible.value && wide.value)
 
 // 段落边栏的「从这一段开始朗读」：分段取回后登记有哪些块
 const ttsBlocks = useTtsBlocks()
-const core = useCoreClient()
+const core = useLazyCoreClient()
 
 async function load() {
 	if (segments.value)
 		return segments.value
 	// 没有朗读、这一语言没有、付费文章读不了：当作没有；别的错误算失败
-	const res = await loadTts(core(), props.id).catch((error) => {
+	const client = await core()
+	const res = await loadTts(client, props.id).catch((error) => {
 		const failure = classifyMxError(error)
 		return failure.kind === 'not-found' || failure.status === 400 || failure.status === 403 ? [] : undefined
 	})
