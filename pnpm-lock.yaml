@@ -285,6 +285,9 @@ catalogs:
     '@bikariya/modals':
       specifier: ^0.0.8
       version: 0.0.8
+    '@fontsource-variable/inter':
+      specifier: ^5.3.1
+      version: 5.3.1
     '@iconify-json/catppuccin':
       specifier: ^1.2.17
       version: 1.2.17
@@ -343,6 +346,9 @@ catalogs:
     es-toolkit:
       specifier: ^1.52.0
       version: 1.52.0
+    lru-cache:
+      specifier: ^11.5.2
+      version: 11.5.2
     parse-domain:
       specifier: ^8.4.0
       version: 8.4.0
@@ -378,6 +384,9 @@ importers:
       '@bikariya/shiki':
         specifier: catalog:content
         version: 0.0.8(patch_hash=f7c80da8307aba252d9d5a6c44064b4e0886fd94cdb566ed15bd4559c712a077)(magic-string@1.2.3)(magicast@0.5.4)(oxc-parser@0.143.0)(rolldown@1.2.7)(shiki@4.4.3)(unplugin@3.3.0(esbuild@0.28.2)(rolldown@1.2.7)(rollup@4.63.1)(vite@8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.104.0)(sass@1.104.0)(terser@5.51.2)(yaml@2.9.0)))
+      '@fontsource-variable/inter':
+        specifier: catalog:ui
+        version: 5.3.1
       '@mx-space/api-client':
         specifier: 'catalog:'
         version: 6.0.0
@@ -435,6 +444,9 @@ importers:
       github-slugger:
         specifier: catalog:content
         version: 2.0.0
+      lru-cache:
+        specifier: catalog:util
+        version: 11.5.2
       maplibre-gl:
         specifier: catalog:ui
         version: 6.11.2
@@ -1112,6 +1124,9 @@ packages:
 
   '@fingerprintjs/botd@2.0.0':
     resolution: {integrity: sha512-yhuz23NKEcBDTHmGz/ULrXlGnbHenO+xZmVwuBkuqHUkqvaZ5TAA0kAgcRy4Wyo5dIBdkIf57UXX8/c9UlMLJg==}
+
+  '@fontsource-variable/inter@5.3.1':
+    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
 
   '@haklex/rich-headless@0.67.3':
     resolution: {integrity: sha512-A05PTBQkYyjC7sx9Wkm4WhL4hRQzTONPUcOR86aedgRHADEXupoGnHRrfLrflxLmpnM9nudcBe//EGColB38FQ==}
@@ -7707,6 +7722,8 @@ snapshots:
       levn: 0.4.1
 
   '@fingerprintjs/botd@2.0.0': {}
+
+  '@fontsource-variable/inter@5.3.1': {}
 
   '@haklex/rich-headless@0.67.3(lexical@0.53.0(typescript@6.0.3))(typescript@6.0.3)':
     dependencies:

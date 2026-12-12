@@ -26,7 +26,7 @@ const t = useT()
 <!-- 不能用 Transition 实现弹出收起动画，因为半宽屏状态始终显示 -->
 <aside id="blog-sidebar" :class="{ show: layoutStore.state === 'sidebar' }" :aria-label="t('site.siteSidebar')">
 	<BlogHeader class="sidebar-header" to="/" />
-	<BlogLiveDesk />
+	<LazyBlogLiveDesk hydrate-on-idle />
 
 	<nav class="sidebar-nav scrollcheck-y" :aria-label="t('site.siteNavigation')">
 		<button type="button" class="search-btn sidebar-nav-item gradient-card" @click="layoutStore.toggle('search')">

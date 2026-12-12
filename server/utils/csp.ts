@@ -20,10 +20,10 @@ const sha256 = (text: string) => `'sha256-${createHash('sha256').update(text).di
 
 /** NuxtImg / NuxtPicture 服务端渲染时写在 `<img>` 上的内联 onerror（水合前图片加载失败时做个记号） */
 const NUXT_IMG_ONERROR = sha256(`this.setAttribute('data-error', 1)`)
-/** 外部字体样式表异步加载完成后切回 media="all" 的内联 onload（与 nuxt.config.ts 的 app.head.link 对应） */
+/** 异步样式表的内联 onload，与 app/utils/stylesheet.ts 和 server/utils/inline-css.ts 对应 */
 const ASYNC_STYLE_ONLOAD = sha256(`this.media='all'`)
 
-/** 外部样式表：与 nuxt.config.ts 的 `app.head.link` 一一对应，改那边要同步改这里 */
+/** app/utils/stylesheet.ts 的字体和 MxRenderer.vue 的 KaTeX 样式来源 */
 const STYLE_HOSTS = ['https://s4.zstatic.net', 'https://fonts.googleapis.cn', 'https://fonts.bytedance.com']
 
 /** 视频嵌入的播放器（shared/utils/video.ts 只会拼出这几个域名） */

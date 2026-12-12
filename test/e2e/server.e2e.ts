@@ -168,6 +168,7 @@ describe('安全响应头与写接口', () => {
 		const html = await res.text()
 		expect(html).toContain('class="app-error"')
 		expect(html).toContain('id="blog-sidebar"')
+		expect(html.match(/<link [^>]*href="https:[^"]+"[^>]*media="print"/g)).toHaveLength(2)
 	})
 
 	it('路径里的点段拼不进 core 的地址', async () => {
@@ -192,10 +193,16 @@ describe('可观测性', () => {
 	})
 
 	it('同站 core 对象图经 /_ipx/.../_mx_obj/... 缩放并转成 WebP，越界协议与路径穿越一律回 403', async () => {
-		const ok = await get('/_ipx/f_webp&s_24x24/_mx_obj/avatar/sample.png')
+		const url = '/_ipx/f_webp&s_24x24/_mx_obj/avatar/sample.png'
+		core.requests.length = 0
+		const ok = await get(url)
 		expect(ok.status).toBe(200)
 		expect(ok.headers.get('content-type')).toBe('image/webp')
-		expect((await ok.arrayBuffer()).byteLength).toBeGreaterThan(10)
+		const bytes = await ok.arrayBuffer()
+		expect(bytes.byteLength).toBeGreaterThan(10)
+		expect(await (await get(url)).arrayBuffer()).toEqual(bytes)
+		expect(core.requests.filter(req => req.path === '/objects/avatar/sample.png')).toHaveLength(1)
+		expect((await get(url, { headers: { 'if-none-match': ok.headers.get('etag')! } })).status).toBe(304)
 
 		for (const bad of [
 			'/_ipx/_/http://127.0.0.1:2333/api/v3/ping',

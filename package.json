@@ -22,6 +22,7 @@
     "test": "vitest run",
     "typecheck": "vue-tsc --noEmit -p .nuxt/tsconfig.app.json && tsc --noEmit -p .nuxt/tsconfig.server.json",
     "probe:api": "node scripts/probe/api-client.mjs",
+    "probe:lighthouse": "npx --yes --package=lighthouse@13.8.0 -- node scripts/probe/lighthouse.mjs",
     "probe:live": "node --env-file-if-exists=.env scripts/probe/live.mjs",
     "probe:lexical": "node scripts/probe/lexical-projection.mjs",
     "test:e2e": "vitest run --config vitest.e2e.config.ts"
@@ -30,6 +31,7 @@
     "@bikariya/image-viewer": "catalog:ui",
     "@bikariya/modals": "catalog:ui",
     "@bikariya/shiki": "catalog:content",
+    "@fontsource-variable/inter": "catalog:ui",
     "@mx-space/api-client": "catalog:",
     "@nuxt/icon": "catalog:ui",
     "@nuxt/image": "catalog:ui",
@@ -49,6 +51,7 @@
     "embla-carousel-wheel-gestures": "catalog:ui",
     "es-toolkit": "catalog:util",
     "github-slugger": "catalog:content",
+    "lru-cache": "catalog:util",
     "maplibre-gl": "catalog:ui",
     "mdast-util-from-markdown": "catalog:content",
     "mdast-util-gfm": "catalog:content",

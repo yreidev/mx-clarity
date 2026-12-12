@@ -1,8 +1,9 @@
 /**
  * 真浏览器里的页面：内容安全策略下没有报错、站长脚本只执行一次、富内容照常渲染、几处无障碍要求。
- * 对外的请求一律拦下：站长脚本换成一段计数的假脚本，字体、视频播放器直接中止，测试不依赖外网
+ * 对外的请求一律拦下：站长脚本换成计数脚本，外部样式按需模拟，测试不依赖外网
  */
 import type { Browser, BrowserContext, Page } from 'playwright-core'
+import type { Router } from 'vue-router'
 import type { FakeCore } from './fake-core'
 import type { ThemeServer } from './harness'
 import { chromium } from 'playwright-core'
@@ -15,6 +16,10 @@ const THEME = { timeZone: 'Asia/Shanghai', scripts: [{ src: THEME_SCRIPT, defer:
 const PAGES = ['/', '/posts/tech/mx-syntax-sample', '/posts/tech/xss-probe', '/posts/tech', '/archive', '/timeline', '/notes', '/notes/2', '/notes/series', '/notes/series/sample-topic', '/thinking', '/thinking/184833891280883712', '/says', '/link', '/projects', '/membership', '/search?q=示例', '/about', '/nope-404']
 
 const chrome = chromePath()
+
+interface BlogRoot extends HTMLElement {
+	__vue_app__: { $nuxt: { isHydrating: boolean, $router: Router } }
+}
 
 describe.skipIf(!chrome)('浏览器', () => {
 	let core: FakeCore
@@ -65,6 +70,7 @@ describe.skipIf(!chrome)('浏览器', () => {
 
 	const violations = (page: Page) => page.evaluate(() => (window as unknown as { __csp: string[] }).__csp)
 	const themeScriptRuns = (page: Page) => page.evaluate(() => (window as unknown as { __themeScriptRuns?: number }).__themeScriptRuns ?? 0)
+	const push = (page: Page, path: string) => page.evaluate(to => document.querySelector<BlogRoot>('#blog-root')!.__vue_app__.$nuxt.$router.push(to), path)
 
 	it('逐页打开：没有 CSP 违规、没有页面错误；站长脚本执行且只执行一次', async () => {
 		for (const path of PAGES) {
@@ -79,10 +85,9 @@ describe.skipIf(!chrome)('浏览器', () => {
 
 	it('站内跳转：脚本由 strict-dynamic 放行，没有违规；站长脚本不重复插入；加载时容器 aria-busy', async () => {
 		const { page, errors } = await open('/')
-		const push = (path: string) => page.evaluate(to => ([...document.querySelectorAll('*')].find(el => '__vue_app__' in el) as unknown as { __vue_app__: { config: { globalProperties: { $router: { push: (p: string) => Promise<void> } } } } }).__vue_app__.config.globalProperties.$router.push(to), path)
 		for (const path of ['/posts/tech/mx-syntax-sample', '/archive', '/notes/2', '/thinking', '/membership']) {
 			// push 在路由确认后就返回，页面的数据还在取：等过加载指示器的 200 毫秒节流，再等 aria-busy 去掉才跳下一页
-			await push(path)
+			await push(page, path)
 			await page.waitForTimeout(300)
 			await page.waitForFunction(() => !document.querySelector('#main-content')?.hasAttribute('aria-busy'))
 		}
@@ -94,6 +99,53 @@ describe.skipIf(!chrome)('浏览器', () => {
 		expect(await page.evaluate(() => (window as unknown as { __busy: string[] }).__busy)).toContain('true')
 		expect(await page.locator('#main-content').getAttribute('aria-busy')).toBeNull()
 		await page.close()
+	})
+
+	it.each(['水合前', '水合后'])('字体与 KaTeX 在%s加载完成，水合和站内切页后样式仍生效', async (timing) => {
+		const page = await context.newPage()
+		const article = '/posts/tech/mx-syntax-sample'
+		const styles = page.locator('link[rel="stylesheet"][href^="https:"]')
+		const katex = styles.and(page.locator('[href*="katex"]'))
+		const active = () => styles.evaluateAll(links => links.filter(link =>
+			link instanceof HTMLLinkElement && link.sheet && matchMedia(link.media || 'all').matches,
+		).length)
+		const gate = Promise.withResolvers<void>()
+		// 分别拦住 Nuxt 脚本或样式，确定加载顺序，不靠网络速度触发竞态。
+		await page.route('**/*', async (route) => {
+			const request = route.request()
+			if (request.resourceType() === 'stylesheet' && request.url().startsWith('https:')) {
+				if (timing === '水合后')
+					await gate.promise
+				return route.fulfill({ contentType: 'text/css', body: ':root { --test-style: loaded }' })
+			}
+			if (timing === '水合前' && request.resourceType() === 'script' && request.url().startsWith(theme.url))
+				await gate.promise
+			return route.fallback()
+		})
+		try {
+			await page.goto(theme.url + article, { waitUntil: 'commit' })
+			if (timing === '水合前') {
+				await expect.poll(() => styles.and(page.locator('[media="all"]')).count(), { timeout: 10_000 }).toBe(3)
+			}
+			else {
+				await page.waitForFunction(() => document.querySelector<BlogRoot>('#blog-root')?.__vue_app__?.$nuxt.isHydrating === false)
+				expect(await styles.and(page.locator('[media="print"]')).count()).toBe(3)
+			}
+			gate.resolve()
+			await page.waitForLoadState('networkidle')
+			expect(await active()).toBe(3)
+			await push(page, '/archive')
+			await katex.waitFor({ state: 'detached' })
+			expect(await active()).toBe(2)
+			await push(page, article)
+			await katex.waitFor({ state: 'attached' })
+			await expect.poll(active, { timeout: 10_000 }).toBe(3)
+			expect(await violations(page)).toEqual([])
+		}
+		finally {
+			gate.resolve()
+			await page.close()
+		}
 	})
 
 	it('文章页：代码块、公式、mermaid、视频照常渲染；只有一个 keywords；代码高亮不从 esm.sh 取', async () => {

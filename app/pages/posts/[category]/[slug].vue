@@ -4,6 +4,7 @@
  * 正文由服务端解析：Lexical 文章走路径 A（`content` 的 JSON），markdown 文章走路径 B（把 `text` 解析成 AST）。
  */
 const t = useT()
+const wide = useMediaQuery('(min-width: 1081px)')
 const route = useRoute()
 const category = computed(() => String(route.params.category))
 const slug = computed(() => String(route.params.slug))
@@ -137,12 +138,12 @@ else {
 		tag="article"
 	/>
 	<ClientOnly>
-		<PostPresence v-if="postId && !post.draft && !paywall?.locked" />
+		<LazyPostPresence v-if="postId && !post.draft && !paywall?.locked" />
 		<!-- 划词与段落评论按原文核对：译文与「看原文」页不出 -->
 		<template v-if="postId && !post.draft && !lang && !original">
 			<PostSelectionComment />
-			<PostCommentHighlights :ref-id="postId" />
-			<PostBlockGutter />
+			<LazyPostCommentHighlights :ref-id="postId" />
+			<LazyPostBlockGutter v-if="wide" />
 		</template>
 	</ClientOnly>
 	<PostPaywall
@@ -158,8 +159,8 @@ else {
 		<PostSubscribe type="post_c" />
 	</PostActions>
 	<PostRelated :extras="detail.extras" />
-	<PostFooter v-bind="post" />
-	<PostSurround />
+	<LazyPostFooter v-bind="post" :hydrate-on-visible="{ rootMargin: '400px' }" />
+	<LazyPostSurround :hydrate-on-visible="{ rootMargin: '400px' }" />
 	<PostComment v-if="postId" :key="postId" :ref-id="postId" />
 </template>
 

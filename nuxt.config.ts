@@ -19,20 +19,9 @@ export default defineNuxtConfig({
 			link: [
 				// 主题自己生成的 Atom
 				{ rel: 'alternate', type: 'application/atom+xml', href: '/atom.xml' },
-				// 外部字体源预连接；katex.min.css 改由 MxRenderer 在正文含公式时按需注入
-				{ rel: 'preconnect', href: 'https://s4.zstatic.net', crossorigin: '' },
+				// 预连接外部字体与 KaTeX 样式来源
 				{ rel: 'preconnect', href: 'https://fonts.googleapis.cn' },
 				{ rel: 'preconnect', href: 'https://fonts.bytedance.com' },
-				// 外部字体样式表以 media="print" 非阻塞加载，加载完切回 all（onload 哈希已在 server/utils/csp.ts 放行）
-				// "InterVariable"（不再重复加载静态 inter.css）
-				{ rel: 'stylesheet', href: 'https://s4.zstatic.net/npm/inter-ui@4.1.1/inter-variable.css', media: 'print', onload: 'this.media=\'all\'' },
-				// "JetBrains Mono", 思源宋体 "Noto Serif SC"
-				{ rel: 'stylesheet', href: 'https://fonts.googleapis.cn/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Noto+Serif+SC:wght@200..900&display=swap', media: 'print', onload: 'this.media=\'all\'' },
-				// 抖音美好体 "DOUYINSANSBOLD-GB"
-				{ rel: 'stylesheet', href: 'https://fonts.bytedance.com/dfd/api/v1/css?family=DOUYINSANSBOLD-GB&display=swap', media: 'print', onload: 'this.media=\'all\'' },
-			],
-			noscript: [
-				{ innerHTML: '<link rel="stylesheet" href="https://s4.zstatic.net/npm/inter-ui@4.1.1/inter-variable.css"><link rel="stylesheet" href="https://fonts.googleapis.cn/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Noto+Serif+SC:wght@200..900&display=swap"><link rel="stylesheet" href="https://fonts.bytedance.com/dfd/api/v1/css?family=DOUYINSANSBOLD-GB&display=swap">' },
 			],
 			templateParams: {
 				separator: '|',
@@ -57,6 +46,8 @@ export default defineNuxtConfig({
 	],
 
 	css: [
+		'@fontsource-variable/inter/index.css',
+		'@fontsource-variable/inter/wght-italic.css',
 		'@/assets/css/animation.css',
 		'@/assets/css/article.css',
 		'@/assets/css/color.css',
@@ -246,8 +237,12 @@ export default defineNuxtConfig({
 	hooks: {
 		// 关掉构建清单里对懒加载弹窗/富文本分块的首屏自动 <link rel="prefetch">，按交互或滚动实际触发时再拉取，避免占用首屏带宽与主线程
 		'build:manifest': (manifest) => {
-			for (const item of Object.values(manifest))
+			for (const item of Object.values(manifest)) {
 				item.prefetch = false
+				// 动态内容组件交给对应的水合边界加载，保留入口和路由模块预加载。
+				if (item.isDynamicEntry && item.src?.includes('components/'))
+					item.preload = false
+			}
 		},
 		/**
 		 * 多语言的前缀版：每个页面（草稿预览除外）各复制一条 `/:lang(en|ja|…)/...` 的路由（name 前加 `lang-`），现有地址不变。

@@ -1,12 +1,12 @@
 :root {
-	--font-basic: "InterVariable", "InterVariable Fallback", "InterVariable Fallback Roboto", /* Android/Linux */ "sans-serif", /* Firefox */ "Noto Sans SC", sans-serif;
+	--font-basic: "Inter Variable", "InterVariable Fallback", "InterVariable Fallback Roboto", /* Android/Linux */ "sans-serif", /* Firefox */ "Noto Sans SC", sans-serif;
 	--font-serif: /* Windows */ "Noto Serif SC-Local", "Noto Serif SC", "Noto Serif SC Fallback", serif;
-	--font-creative: "DOUYINSANSBOLD-GB", "DouyinSans Fallback", "DouyinSans CJK Fallback", "InterVariable", "InterVariable Fallback", sans-serif;
+	--font-creative: "DOUYINSANSBOLD-GB", "DouyinSans Fallback", "DouyinSans CJK Fallback", "Inter Variable", "InterVariable Fallback", sans-serif;
 	--font-stroke-free: "DOUYINSANSBOLD-GB", "DouyinSans Fallback", "DouyinSans CJK Fallback", "Inter", "InterVariable Fallback", /* macOS */ "Lantinghei SC", /* Windows */ "Microsoft YaHei", sans-serif;
 	--font-monospace: "JetBrains Mono", "JetBrains Mono Fallback", /* Android/Linux */ "monospace", /* Windows */ "Cascadia Code", /* Windows */ "Consolas", /* Apple */ "Monaco", var(--font-basic), monospace;
 
 	@media (max-resolution: 1.2dppx) {
-		--font-basic: "InterVariable", "InterVariable Fallback", "InterVariable Fallback Roboto", system-ui, sans-serif;
+		--font-basic: "Inter Variable", "InterVariable Fallback", "InterVariable Fallback Roboto", system-ui, sans-serif;
 	}
 }
 
@@ -68,7 +68,7 @@
 }
 
 /* eslint-disable css/no-invalid-at-rules -- CSS Fonts 的 @styleset 暂未被检查器识别 */
-@font-feature-values "InterVariable", "Inter" {
+@font-feature-values "Inter Variable", "Inter" {
 	@styleset {
 		open-digits: 1;
 		disambiguation: 2;

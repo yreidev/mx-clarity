@@ -10,9 +10,10 @@ export function useToc(toc: MaybeRefOrGetter<Toc | undefined>, scrollableEl?: Ma
 	const { height: bodyHeight } = useElementSize(document?.body)
 	const { y: scrollY } = useWindowScroll()
 
+	const mounted = useMounted()
 	function flattenToc(tocTree: TocLink[], tocList: TocList[] = []) {
 		tocTree.forEach(({ id, children }) => {
-			const heading = document?.getElementById(id)
+			const heading = mounted.value && document.getElementById(id)
 			const headingOffset = heading ? heading.getBoundingClientRect().top + (window?.scrollY ?? 0) : undefined
 			tocList.push({ id, offsetTop: headingOffset })
 			children && flattenToc(children, tocList)
@@ -21,11 +22,9 @@ export function useToc(toc: MaybeRefOrGetter<Toc | undefined>, scrollableEl?: Ma
 	}
 
 	const tocOffsets = computedWithControl(
-		[toRef(toc), refDebounced(bodyHeight)],
+		[toRef(toc), mounted, refDebounced(bodyHeight)],
 		() => flattenToc(toValue(toc)?.links || []).reverse(),
 	)
-
-	onMounted(() => nextTick(() => tocOffsets.trigger()))
 
 	function getActiveHeading() {
 		const scrollMargin = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('scroll-margin-top'))
@@ -36,7 +35,7 @@ export function useToc(toc: MaybeRefOrGetter<Toc | undefined>, scrollableEl?: Ma
 
 	const activeHeadingId = computedWithControl(
 		[refThrottled(scrollY, undefined, true), tocOffsets],
-		() => document && getActiveHeading(),
+		() => mounted.value ? getActiveHeading() : undefined,
 	)
 
 	function scrollToActiveTocItem() {

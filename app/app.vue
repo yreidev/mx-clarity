@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { fontStylesheetHead } from '~/utils/stylesheet'
+
+useHead(fontStylesheetHead)
 useMxThemeHead()
 </script>
 

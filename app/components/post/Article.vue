@@ -29,7 +29,7 @@ const uiLang = useUiLang()
 			decoding="async"
 		/>
 		<article>
-			<h2 class="article-title text-creative">
+			<h2 class="article-title">
 				{{ title }}
 			</h2>
 
@@ -128,6 +128,7 @@ const uiLang = useUiLang()
 
 .article-title {
 	font-size: 1.2em;
+	font-weight: 700;
 	color: var(--c-text);
 }
 

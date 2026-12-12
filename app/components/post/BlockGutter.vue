@@ -88,7 +88,7 @@ onMounted(() => {
 	el.classList.add('has-block-gutter')
 	el.addEventListener('mousemove', onMove)
 	el.addEventListener('mouseleave', onLeave)
-	nextTick(measure)
+	schedule()
 })
 onBeforeUnmount(() => {
 	cancelAnimationFrame(frame)

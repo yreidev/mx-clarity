@@ -24,7 +24,7 @@ useHead(() => (route.params.lang && !LOCALIZED_DETAILS.has(String(route.name)) ?
 		<slot name="aside" />
 	</BlogAside>
 </div>
-<BlogFooter />
+<LazyBlogFooter :hydrate-on-visible="{ rootMargin: '400px' }" />
 <BlogPanel :has-aside="!!slots?.aside" />
 <BikariyaModals />
 <!-- 站内链接预览、新发布的实时提醒：只在浏览器里挂监听 -->

@@ -2,6 +2,7 @@ import type { IPXStorage } from 'ipx'
 import { Buffer } from 'node:buffer'
 import { createError, defineEventHandler, sendWebResponse, toWebRequest } from 'h3'
 import { createIPX, createIPXFetchHandler, HTTPError, parseIPXURL } from 'ipx'
+import { LRUCache } from 'lru-cache'
 import { isMxObjectImageSrc, MX_OBJECT_IMAGE_PREFIX, parseSafeIpxId } from '~~/shared/utils/mx-image'
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
@@ -57,13 +58,40 @@ function createMxObjectIpxFetch(mxObjectsUrl: string) {
 		storage,
 	})
 
-	return createIPXFetchHandler(ipx, {
+	const transform = createIPXFetchHandler(ipx, {
 		parseURL(url) {
 			const parsed = new URL(url)
 			const pathname = parsed.pathname.startsWith('/_ipx/') ? parsed.pathname.slice('/_ipx'.length) : parsed.pathname
 			return parseIPXURL(`${parsed.origin}${pathname}${parsed.search}`)
 		},
 	})
+
+	// 只缓存固定格式的公开缩略图。条件请求和按 Accept 协商格式的请求仍由 IPX 处理。
+	const thumbnails = new LRUCache<string, { bytes: ArrayBuffer, headers: Headers }>({
+		max: 512,
+		maxSize: 16 * 1024 * 1024,
+		maxEntrySize: 512 * 1024,
+		sizeCalculation: item => item.bytes.byteLength,
+		ttl: 600_000,
+	})
+	return async (request: Request) => {
+		const { pathname, search } = new URL(request.url)
+		if (request.method !== 'GET' || search || request.headers.has('if-none-match') || request.headers.has('if-modified-since')
+			|| !/^\/_ipx\/(?:[^/]+&)?f_(?:webp|avif)(?:&[^/]+)?\//.test(pathname)) {
+			return transform(request)
+		}
+
+		const hit = thumbnails.get(pathname)
+		if (hit)
+			return new Response(hit.bytes, { headers: hit.headers })
+		const response = await transform(request)
+		if (response.status !== 200 || response.headers.has('vary') || !response.headers.get('content-type')?.startsWith('image/'))
+			return response
+		const bytes = await response.arrayBuffer()
+		if (bytes.byteLength)
+			thumbnails.set(pathname, { bytes, headers: response.headers })
+		return new Response(bytes, { headers: response.headers })
+	}
 }
 
 /**
