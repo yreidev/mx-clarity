@@ -1,9 +1,12 @@
+import { copyFileSync, cpSync, mkdirSync } from 'node:fs'
 import { arch, env, version as nodeVersion, platform } from 'node:process'
+import { fileURLToPath } from 'node:url'
 import { name as ciName } from 'ci-info'
 import { pascalCase } from 'es-toolkit/string'
 import { Temporal } from 'temporal-polyfill'
 import blogConfig from './blog.config'
 import packageJson from './package.json'
+import { katexBase } from './shared/utils/katex'
 import { CANDIDATE_LANGS } from './shared/utils/lang'
 
 // 此处配置无需修改
@@ -19,7 +22,7 @@ export default defineNuxtConfig({
 			link: [
 				// 主题自己生成的 Atom
 				{ rel: 'alternate', type: 'application/atom+xml', href: '/atom.xml' },
-				// 预连接外部字体与 KaTeX 样式来源
+				// 预连接外部字体来源
 				{ rel: 'preconnect', href: 'https://fonts.googleapis.cn' },
 				{ rel: 'preconnect', href: 'https://fonts.bytedance.com' },
 			],
@@ -235,6 +238,16 @@ export default defineNuxtConfig({
 	},
 
 	hooks: {
+		// 只发布 KaTeX 的样式与字体。直接从组件导入 CSS 会让 SSR 和客户端产生不同的资源哈希。
+		'nitro:config': (config) => {
+			const dist = fileURLToPath(new URL('./node_modules/katex/dist/', import.meta.url))
+			const dir = fileURLToPath(new URL('./.nuxt/katex/', import.meta.url))
+			mkdirSync(dir, { recursive: true })
+			copyFileSync(`${dist}katex-swap.min.css`, `${dir}katex-swap.min.css`)
+			cpSync(`${dist}fonts`, `${dir}fonts`, { recursive: true })
+			config.publicAssets ??= []
+			config.publicAssets.push({ dir, baseURL: katexBase, maxAge: 31536000 })
+		},
 		// 关掉构建清单里对懒加载弹窗/富文本分块的首屏自动 <link rel="prefetch">，按交互或滚动实际触发时再拉取，避免占用首屏带宽与主线程
 		'build:manifest': (manifest) => {
 			for (const item of Object.values(manifest)) {

@@ -8,15 +8,15 @@ const props = defineProps<{
 
 const { data: status } = useSubscribeStatus()
 const t = useT()
-const dialog = useTemplateRef('dialog')
+const showSubscribe = ref(false)
 </script>
 
 <template>
 <div v-if="status?.enable && status.types.length" class="post-subscribe">
-	<button type="button" class="post-action" aria-haspopup="dialog" @click="dialog?.open(props.type)">
+	<button type="button" class="post-action" aria-haspopup="dialog" @click="showSubscribe = true">
 		<Icon name="tabler:mail" />
 		<span>{{ t('subscribe.subscribe') }}</span>
 	</button>
-	<BlogSubscribeDialog ref="dialog" />
+	<LazyBlogSubscribeDialog v-if="showSubscribe" :type="props.type" @close="showSubscribe = false" />
 </div>
 </template>

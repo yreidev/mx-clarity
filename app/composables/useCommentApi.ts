@@ -3,8 +3,8 @@ import type { AnchorBlock } from '~/utils/mx/anchor'
 import type { MxClient } from '~/utils/mx/client'
 import { msg } from '~~/shared/utils/i18n'
 import { buildAnchor } from '~/utils/mx/anchor'
+import { commentMapOptionsOf } from '~/utils/mx/comment-options'
 import { pageErrorOf } from '~/utils/mx/errors'
-import { commentMapOptionsOf } from '~/utils/mx/live-comments'
 
 export { commentMapOptionsOf }
 

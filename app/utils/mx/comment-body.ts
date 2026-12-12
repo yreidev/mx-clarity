@@ -21,25 +21,6 @@ export interface CommentBodyOptions {
 }
 
 /**
- * 评论图片在页面上显示的地址前缀：core 存在本地时是 `serverUrl` 下的 `/objects/image/`
- * （单域名部署时也就是站点的 `/api/v3/objects/image/`），存在 S3 时是主题配置 `comments.imageHosts` 里列的
- */
-export function commentImagePrefixesOf(site: { webUrl?: string, serverUrl?: string } | undefined, extra: readonly string[] = []) {
-	const prefixes = new Set(extra)
-	const add = (base: string | undefined, path: string) => {
-		try {
-			if (base && /^https:\/\//i.test(base))
-				prefixes.add(new URL(path, `${base.replace(/\/+$/, '')}/`).href)
-		}
-		catch {}
-	}
-	// 相对路径接在 core 地址后面；以 `/` 开头的从站点根上算
-	add(site?.serverUrl, 'objects/image/')
-	add(site?.webUrl, '/api/v3/objects/image/')
-	return [...prefixes]
-}
-
-/**
  * 图片地址在站点自己的存储里：https，规范化以后以某个前缀开头。
  * `..` 已被 URL 解析掉；带用户名的（`https://站点@别处/`）规范化后主机前面多出一截，对不上前缀
  */

@@ -11,10 +11,11 @@ const [DefineTemplate, ReuseTemplate] = createReusableTemplate<{
 
 const { data: theme } = useMxTheme()
 const t = useT()
+const mounted = useMounted()
 </script>
 
 <template>
-<div class="post-footer">
+<div class="post-footer" :class="{ 'defer-creative': !mounted }">
 	<DefineTemplate v-slot="{ $slots, title }">
 		<section>
 			<div class="title text-creative">

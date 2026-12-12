@@ -3,9 +3,11 @@ import type { SubscribeType } from '~/types/subscribe'
 import { parseSubscribe, subscribe, subscribeErrorOf } from '~/utils/mx/subscribe'
 
 /**
- * 邮件订阅框：页脚的「邮件订阅」与正文后面的「订阅」各带一个。`open(type)` 只勾那一类，不给就全勾。
+ * 邮件订阅框：页脚的「邮件订阅」与正文后面的「订阅」首次点击时才加载。传入类型只勾那一类，不给就全勾。
  * core 只在发布新文章、新日记时发信。浏览器直连 core
  */
+const props = defineProps<{ type?: SubscribeType }>()
+const emit = defineEmits<{ close: [] }>()
 const core = useLazyCoreClient()
 const { data: status } = useSubscribeStatus()
 const t = useT()
@@ -17,12 +19,13 @@ const picked = ref<SubscribeType[]>([])
 const pending = ref(false)
 const message = ref<{ kind: 'ok' | 'error', text: string }>()
 
-function open(type?: SubscribeType) {
+onMounted(() => {
+	const { type } = props
 	const types = status.value?.types ?? []
 	picked.value = type && types.includes(type) ? [type] : [...types]
 	message.value = undefined
 	dialog.value?.showModal()
-}
+})
 
 async function submit() {
 	if (pending.value || !email.value.trim() || !picked.value.length)
@@ -45,12 +48,10 @@ async function submit() {
 		pending.value = false
 	}
 }
-
-defineExpose({ open })
 </script>
 
 <template>
-<dialog ref="dialog" class="subscribe-dialog" :aria-labelledby="titleId" @click.self="dialog?.close()">
+<dialog ref="dialog" class="subscribe-dialog" :aria-labelledby="titleId" @close="emit('close')" @click.self="dialog?.close()">
 	<form class="subscribe" @submit.prevent="submit">
 		<h2 :id="titleId">
 			{{ t('subscribe.emailSubscription') }}

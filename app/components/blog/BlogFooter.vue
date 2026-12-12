@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const t = useT()
+const mounted = useMounted()
 const appConfig = useAppConfig()
 const { data: theme } = useMxTheme()
 const copyright = useFooterCopyright()
@@ -52,11 +53,11 @@ const subscribeGroup = computed(() => {
 	const index = nav.value.findIndex(group => group.items.some(item => item.url.endsWith('atom.xml')))
 	return index >= 0 ? index : nav.value.length - 1
 })
-const subscribeDialog = useTemplateRef('subscribe-dialog')
+const showSubscribe = ref(false)
 </script>
 
 <template>
-<footer class="blog-footer">
+<footer class="blog-footer" :class="{ 'defer-creative': !mounted }">
 	<nav class="footer-nav" :aria-label="t('site.footerNavigation')">
 		<div v-for="(group, groupIndex) in nav" :key="groupIndex">
 			<p class="footer-group-title text-creative" v-text="t(group.title)" />
@@ -68,7 +69,7 @@ const subscribeDialog = useTemplateRef('subscribe-dialog')
 					</UtilLink>
 				</li>
 				<li v-if="subscribable && groupIndex === subscribeGroup">
-					<button type="button" class="footer-subscribe" aria-haspopup="dialog" @click="subscribeDialog?.open()">
+					<button type="button" class="footer-subscribe" aria-haspopup="dialog" @click="showSubscribe = true">
 						<Icon name="tabler:mail" />
 						<span class="nav-text">{{ t('subscribe.emailSubscription') }}</span>
 					</button>
@@ -89,7 +90,7 @@ const subscribeDialog = useTemplateRef('subscribe-dialog')
 		</button>
 		<BlogFooterReading v-if="readingOpen" id="footer-reading" />
 	</div>
-	<LazyBlogSubscribeDialog v-if="subscribable" ref="subscribe-dialog" />
+	<LazyBlogSubscribeDialog v-if="subscribable && showSubscribe" @close="showSubscribe = false" />
 </footer>
 </template>
 

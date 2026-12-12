@@ -34,7 +34,7 @@ const titleFont = computed(() => theme.value.header.titleFont
 		:alt="site.title"
 		width="48"
 		height="48"
-		loading="eager"
+		loading="lazy"
 		decoding="async"
 	/>
 

@@ -51,6 +51,7 @@
     "embla-carousel-wheel-gestures": "catalog:ui",
     "es-toolkit": "catalog:util",
     "github-slugger": "catalog:content",
+    "katex": "catalog:content",
     "lru-cache": "catalog:util",
     "maplibre-gl": "catalog:ui",
     "mdast-util-from-markdown": "catalog:content",

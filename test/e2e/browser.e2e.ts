@@ -104,7 +104,7 @@ describe.skipIf(!chrome)('浏览器', () => {
 	it.each(['水合前', '水合后'])('字体与 KaTeX 在%s加载完成，水合和站内切页后样式仍生效', async (timing) => {
 		const page = await context.newPage()
 		const article = '/posts/tech/mx-syntax-sample'
-		const styles = page.locator('link[rel="stylesheet"][href^="https:"]')
+		const styles = page.locator('link[rel="stylesheet"]:is([href^="https:"], [href*="katex"])')
 		const katex = styles.and(page.locator('[href*="katex"]'))
 		const active = () => styles.evaluateAll(links => links.filter(link =>
 			link instanceof HTMLLinkElement && link.sheet && matchMedia(link.media || 'all').matches,
@@ -113,9 +113,11 @@ describe.skipIf(!chrome)('浏览器', () => {
 		// 分别拦住 Nuxt 脚本或样式，确定加载顺序，不靠网络速度触发竞态。
 		await page.route('**/*', async (route) => {
 			const request = route.request()
-			if (request.resourceType() === 'stylesheet' && request.url().startsWith('https:')) {
+			if (request.resourceType() === 'stylesheet' && (request.url().startsWith('https:') || request.url().includes('katex'))) {
 				if (timing === '水合后')
 					await gate.promise
+				if (request.url().startsWith(theme.url))
+					return route.fallback()
 				return route.fulfill({ contentType: 'text/css', body: ':root { --test-style: loaded }' })
 			}
 			if (timing === '水合前' && request.resourceType() === 'script' && request.url().startsWith(theme.url))
@@ -134,6 +136,8 @@ describe.skipIf(!chrome)('浏览器', () => {
 			gate.resolve()
 			await page.waitForLoadState('networkidle')
 			expect(await active()).toBe(3)
+			expect(await katex.evaluate(el => new URL((el as HTMLLinkElement).href).origin)).toBe(theme.url)
+			expect(await page.evaluate(async () => (await document.fonts.load('16px KaTeX_Main')).length)).toBeGreaterThan(0)
 			await push(page, '/archive')
 			await katex.waitFor({ state: 'detached' })
 			expect(await active()).toBe(2)

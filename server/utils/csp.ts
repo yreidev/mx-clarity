@@ -24,7 +24,7 @@ const NUXT_IMG_ONERROR = sha256(`this.setAttribute('data-error', 1)`)
 const ASYNC_STYLE_ONLOAD = sha256(`this.media='all'`)
 
 /** app/utils/stylesheet.ts 的字体和 MxRenderer.vue 的 KaTeX 样式来源 */
-const STYLE_HOSTS = ['https://s4.zstatic.net', 'https://fonts.googleapis.cn', 'https://fonts.bytedance.com']
+const STYLE_HOSTS = ['https://fonts.googleapis.cn', 'https://fonts.bytedance.com']
 
 /** 视频嵌入的播放器（shared/utils/video.ts 只会拼出这几个域名） */
 const FRAME_HOSTS = ['https://player.bilibili.com', 'https://www.bilibili.com', 'https://www.youtube-nocookie.com', 'https://open.douyin.com', 'https://www.tiktok.com']

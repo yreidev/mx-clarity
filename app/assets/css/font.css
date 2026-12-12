@@ -1,12 +1,24 @@
 :root {
 	--font-basic: "Inter Variable", "InterVariable Fallback", "InterVariable Fallback Roboto", /* Android/Linux */ "sans-serif", /* Firefox */ "Noto Sans SC", sans-serif;
 	--font-serif: /* Windows */ "Noto Serif SC-Local", "Noto Serif SC", "Noto Serif SC Fallback", serif;
-	--font-creative: "DOUYINSANSBOLD-GB", "DouyinSans Fallback", "DouyinSans CJK Fallback", "Inter Variable", "InterVariable Fallback", sans-serif;
+	--font-creative: "DOUYINSANSBOLD-GB", var(--font-creative-fallback);
+	--font-creative-fallback: "DouyinSans Fallback", "DouyinSans CJK Fallback", "Inter Variable", "InterVariable Fallback", sans-serif;
 	--font-stroke-free: "DOUYINSANSBOLD-GB", "DouyinSans Fallback", "DouyinSans CJK Fallback", "Inter", "InterVariable Fallback", /* macOS */ "Lantinghei SC", /* Windows */ "Microsoft YaHei", sans-serif;
 	--font-monospace: "JetBrains Mono", "JetBrains Mono Fallback", /* Android/Linux */ "monospace", /* Windows */ "Cascadia Code", /* Windows */ "Consolas", /* Apple */ "Monaco", var(--font-basic), monospace;
 
 	@media (max-resolution: 1.2dppx) {
 		--font-basic: "Inter Variable", "InterVariable Fallback", "InterVariable Fallback Roboto", system-ui, sans-serif;
+	}
+}
+
+/* 屏幕外的页脚、评论标题和收起的侧栏先用度量对齐的本地字体，接近时再加载装饰字体分片。 */
+.defer-creative {
+	--font-creative: var(--font-creative-fallback);
+}
+
+@media (max-width: 1080px) {
+	#blog-aside:not(.show) {
+		--font-creative: var(--font-creative-fallback);
 	}
 }
 

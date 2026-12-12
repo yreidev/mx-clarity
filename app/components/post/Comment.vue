@@ -71,6 +71,8 @@ const status = computed(() => {
 })
 
 const phase = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
+// 定位深链接时，load 返回后的 nextTick 必须能找到楼层。组件和数据一起等。
+const Thread = shallowRef<typeof import('../comment/CommentThread.vue').default>()
 const threads = ref<CommentThread[]>([])
 const page = ref(1)
 const totalPages = ref(1)
@@ -112,7 +114,12 @@ provide(commentContextKey, {
 async function load() {
 	phase.value = 'loading'
 	try {
-		const [first] = await Promise.all([api.page(props.refId, 1, currentSort.value), refreshReader()])
+		const [first, component] = await Promise.all([
+			api.page(props.refId, 1, currentSort.value),
+			import('../comment/CommentThread.vue'),
+			refreshReader(),
+		])
+		Thread.value = component.default
 		threads.value = first.items
 		page.value = 1
 		totalPages.value = first.totalPages
@@ -294,7 +301,7 @@ onMounted(() => {
 <template>
 <section id="comments" ref="comment" class="z-comment">
 	<div class="comment-heading">
-		<h3 class="text-creative">
+		<h3 class="text-creative" :class="{ 'defer-creative': phase === 'idle' }">
 			{{ t('common.comments') }}<span v-if="phase === 'ready' && total" class="comment-count">{{ total }}</span>
 		</h3>
 		<div v-if="status === 'open'" class="comment-sort" role="group" :aria-label="t('comment.sortComments')">
@@ -317,6 +324,7 @@ onMounted(() => {
 
 	<!-- interactive 默认会把气泡移动到 triggerTarget 的父元素上 -->
 	<Tooltip
+		v-if="phase === 'ready'"
 		ref="popover"
 		v-bind="popoverBind"
 		:append-to="() => commentEl!"
@@ -368,16 +376,16 @@ onMounted(() => {
 		{{ t('comment.loadingComments') }}
 	</p>
 	<template v-else>
-		<CommentForm @submitted="onSubmitted" />
+		<LazyCommentForm @submitted="onSubmitted" />
 
 		<p v-if="!threads.length" class="comment-state">
 			{{ t('comment.noCommentsYetFirst') }}
 		</p>
 		<div v-else class="comment-list">
-			<CommentThread v-for="thread in threads" :key="thread.id === locatedRoot ? `${thread.id}:located` : thread.id" :thread />
+			<Thread v-for="thread in threads" :key="thread.id === locatedRoot ? `${thread.id}:located` : thread.id" :thread />
 		</div>
 
-		<CommentAnchorPanel :threads @submitted="onSubmitted" />
+		<LazyCommentAnchorPanel :threads @submitted="onSubmitted" />
 
 		<div v-if="page < totalPages" class="comment-more">
 			<ZButton :text="loadingMore ? t('common.loading') : moreFailed ? t('comment.couldntLoadClick') : t('comment.moreComments')" :disabled="loadingMore" @click="loadMore" />

@@ -114,7 +114,6 @@ export function startLiveEngine(
 		state.room = room
 		if (!room)
 			return
-		void ensureCommentRelay()
 		joined = false
 		joinId = `join-${++joins}`
 		sendRaw(roomFrame('room.join', room, joinId))

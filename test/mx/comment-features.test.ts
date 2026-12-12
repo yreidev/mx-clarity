@@ -3,7 +3,8 @@
  */
 import type { CommentBlock } from '../../app/types/comment'
 import { describe, expect, it } from 'vitest'
-import { commentImagePrefixesOf, renderCommentBody, trustedImageOf } from '../../app/utils/mx/comment-body'
+import { renderCommentBody, trustedImageOf } from '../../app/utils/mx/comment-body'
+import { commentImagePrefixesOf } from '../../app/utils/mx/comment-options'
 import { commentFromModel, commentSortOf, editComment, loadCommentPage, loadMyComments, locateComment, locationLabelOf, myCommentPathOf, readerFromSession, reportComment } from '../../app/utils/mx/comments'
 import { replaceOwo } from '../../app/utils/mx/owo'
 import { themeConfigFrom } from '../../app/utils/mx/theme'
